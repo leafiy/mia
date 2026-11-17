@@ -1,0 +1,73 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='1080' height='524' viewBox='0 0 1080 524' role='img' aria-label='中性召回：最难的一类' font-family='-apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif'>
+<rect width='1080' height='524' fill='#ffffff'/>
+<text x='24' y='30' font-size='18' font-weight='600' fill='#1f2328'>中性召回：最难的一类</text>
+<line x1='256.0' y1='50' x2='256.0' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='256.0' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.30</text>
+<line x1='329.4' y1='50' x2='329.4' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='329.4' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.37</text>
+<line x1='402.8' y1='50' x2='402.8' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='402.8' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.44</text>
+<line x1='476.2' y1='50' x2='476.2' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='476.2' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.51</text>
+<line x1='549.6' y1='50' x2='549.6' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='549.6' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.58</text>
+<line x1='623.0' y1='50' x2='623.0' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='623.0' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.65</text>
+<line x1='696.4' y1='50' x2='696.4' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='696.4' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.72</text>
+<line x1='769.8' y1='50' x2='769.8' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='769.8' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.79</text>
+<line x1='843.2' y1='50' x2='843.2' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='843.2' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.86</text>
+<line x1='916.6' y1='50' x2='916.6' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='916.6' y='44' font-size='11' fill='#57606a' text-anchor='middle'>0.93</text>
+<line x1='990.0' y1='50' x2='990.0' y2='456' stroke='#d0d7de' stroke-width='1'/>
+<text x='990.0' y='44' font-size='11' fill='#57606a' text-anchor='middle'>1.00</text>
+<text x='244' y='92.0' font-size='13' fill='#1f2328' text-anchor='end'>qwen3.5-2b-zero-</text>
+<text x='244' y='108.0' font-size='13' fill='#1f2328' text-anchor='end'>shot</text>
+<rect x='256' y='65.0' width='65.2' height='18' fill='#0969da' rx='2'/>
+<text x='327.2' y='79.0' font-size='11' fill='#1f2328'>0.362</text>
+<rect x='256' y='87.0' width='53.6' height='18' fill='#8250df' rx='2'/>
+<text x='315.6' y='101.0' font-size='11' fill='#1f2328'>0.351</text>
+<rect x='256' y='109.0' width='94.4' height='18' fill='#bf8700' rx='2'/>
+<text x='356.4' y='123.0' font-size='11' fill='#1f2328'>0.390</text>
+<text x='244' y='172.0' font-size='13' fill='#1f2328' text-anchor='end'>kev-4b-zero-</text>
+<text x='244' y='188.0' font-size='13' fill='#1f2328' text-anchor='end'>shot</text>
+<rect x='256' y='145.0' width='581.4' height='18' fill='#0969da' rx='2'/>
+<text x='843.4' y='159.0' font-size='11' fill='#1f2328'>0.854</text>
+<rect x='256' y='167.0' width='569.0' height='18' fill='#8250df' rx='2'/>
+<text x='831.0' y='181.0' font-size='11' fill='#1f2328'>0.843</text>
+<rect x='256' y='189.0' width='314.6' height='18' fill='#bf8700' rx='2'/>
+<text x='576.6' y='203.0' font-size='11' fill='#1f2328'>0.600</text>
+<line x1='24' y1='136' x2='1056' y2='136' stroke='#d0d7de' stroke-width='0.5'/>
+<text x='244' y='260.0' font-size='13' fill='#1f2328' text-anchor='end' font-weight="600">mia-laya</text>
+<rect x='256' y='225.0' width='501.6' height='18' fill='#0969da' rx='2'/>
+<text x='763.6' y='239.0' font-size='11' fill='#1f2328'>0.778</text>
+<rect x='256' y='247.0' width='493.1' height='18' fill='#8250df' rx='2'/>
+<text x='755.1' y='261.0' font-size='11' fill='#1f2328'>0.770</text>
+<rect x='256' y='269.0' width='559.2' height='18' fill='#bf8700' rx='2'/>
+<text x='821.2' y='283.0' font-size='11' fill='#1f2328'>0.833</text>
+<line x1='24' y1='216' x2='1056' y2='216' stroke='#d0d7de' stroke-width='0.5'/>
+<text x='244' y='340.0' font-size='13' fill='#1f2328' text-anchor='end' font-weight="600">mia-qwen3.5-2b</text>
+<rect x='256' y='305.0' width='624.8' height='18' fill='#0969da' rx='2'/>
+<text x='886.8' y='319.0' font-size='11' fill='#1f2328'>0.896</text>
+<rect x='256' y='327.0' width='620.4' height='18' fill='#8250df' rx='2'/>
+<text x='882.4' y='341.0' font-size='11' fill='#1f2328'>0.892</text>
+<rect x='256' y='349.0' width='632.6' height='18' fill='#bf8700' rx='2'/>
+<text x='894.6' y='363.0' font-size='11' fill='#1f2328'>0.903</text>
+<line x1='24' y1='296' x2='1056' y2='296' stroke='#d0d7de' stroke-width='0.5'/>
+<text x='244' y='420.0' font-size='13' fill='#1f2328' text-anchor='end' font-weight="600">mia-decider-2b</text>
+<rect x='256' y='385.0' width='616.9' height='18' fill='#0969da' rx='2'/>
+<text x='878.9' y='399.0' font-size='11' fill='#1f2328'>0.888</text>
+<rect x='256' y='407.0' width='604.3' height='18' fill='#8250df' rx='2'/>
+<text x='866.3' y='421.0' font-size='11' fill='#1f2328'>0.876</text>
+<rect x='256' y='429.0' width='566.2' height='18' fill='#bf8700' rx='2'/>
+<text x='828.2' y='443.0' font-size='11' fill='#1f2328'>0.840</text>
+<line x1='24' y1='376' x2='1056' y2='376' stroke='#d0d7de' stroke-width='0.5'/>
+<rect x='256' y='471' width='14' height='14' fill='#0969da' rx='2'/>
+<text x='276' y='482' font-size='12' fill='#1f2328'>开发集 4,920</text>
+<rect x='401' y='471' width='14' height='14' fill='#8250df' rx='2'/>
+<text x='421' y='482' font-size='12' fill='#1f2328'>holdout 5,372</text>
+<rect x='582' y='471' width='14' height='14' fill='#bf8700' rx='2'/>
+<text x='602' y='482' font-size='12' fill='#1f2328'>中文 CSV 900</text>
+</svg>
