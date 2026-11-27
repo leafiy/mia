@@ -1,0 +1,57 @@
+{
+  "model": "mia-punctuation-en-140m",
+  "sets": {
+    "locness": "BEA-2019 W&I+LOCNESS dev, N (native-speaker essays): 261 paragraphs, 19,738 words, 467 punctuation / capitalization / apostrophe / spacing corrections left after every word-changing correction was applied to the input",
+    "wi": "BEA-2019 W&I+LOCNESS dev, A/B/C (learner essays): 1,132 paragraphs, 56,327 words, 1,884 corrections, prepared the same way",
+    "wiki_clean": "120 paragraphs (10,687 words) of the Wikipedia articles Apollo 11, Chernobyl disaster and Fall of the Berlin Wall, untouched: every change is a false edit",
+    "wiki_noise": "120 other paragraphs of the same articles (10,618 words) with 296 punctuation, capitalization, apostrophe and spacing errors put in by rule; the gold is the article text"
+  },
+  "scoring": "edits are compared position by position (the gap between two words, or the word itself for capitalization and apostrophes); an edit is a true positive only if it equals the gold edit at the same position. Whitespace runs count as one space; curly and straight quotes count as the same",
+  "systems": {
+    "mia-punctuation-en-140m": {
+      "params": "140M", "notes": "rules + tagger + rules, most likely label, end_if_capital 0.25",
+      "locness": {"precision": 0.714, "recall": 0.278, "tp": 130, "fp": 52},
+      "wi": {"precision": 0.750, "recall": 0.410},
+      "wiki_clean": {"false_edits": 13, "per_1000_words": 1.2},
+      "wiki_noise": {"precision": 0.894, "recall": 0.794},
+      "words_per_second": {"cpu_4_threads": 3000, "cpu_8_threads": 4300}
+    },
+    "Qwen3.8-27B (prompted)": {
+      "params": "27B", "notes": "one request per paragraph, JSON schema output; 19 of 261 LOCNESS paragraphs came back with changed words and were kept as written",
+      "locness": {"precision": 0.467, "recall": 0.450, "tp": 210, "fp": 240},
+      "wiki_clean": {"false_edits": 59, "per_1000_words": 5.5},
+      "wiki_noise": {"precision": 0.806, "recall": 0.784},
+      "words_per_second": {"gpu_cluster": 200}
+    },
+    "GECToR-2024 (RoBERTa-large, int8 ONNX)": {
+      "params": "355M", "notes": "one tagging pass; only punctuation and capitalization edits applied, when they are the top label at >= 0.6; plus the same rules. Weights without a license; trained on cLang-8, the W&I training split and other data",
+      "locness": {"precision": 0.691, "recall": 0.460},
+      "wi": {"precision": 0.809, "recall": 0.579},
+      "wiki_clean": {"false_edits": 29, "per_1000_words": 2.7},
+      "wiki_noise": {"precision": 0.880, "recall": 0.693},
+      "words_per_second": {"cpu_4_threads": 1600}
+    },
+    "oliverguhr/fullstop-punctuation-multilang-large": {
+      "params": "560M", "notes": "restoration model used for correction: a mark changes when the model's best label is at least 0.8 sure and the present mark at most 0.02 (tuned on wi); plus the same rules",
+      "locness": {"precision": 0.399, "recall": 0.257},
+      "wi": {"precision": 0.675, "recall": 0.409},
+      "wiki_clean": {"false_edits": 93, "per_1000_words": 8.7},
+      "wiki_noise": {"precision": 0.691, "recall": 0.679}
+    },
+    "Horizon-Labs/punctuation-restoration-small": {
+      "params": "140M", "notes": "the base of mia-punctuation-en-140m before training, used as above with thresholds 0.95 / 0.02 (tuned on wi); plus the same rules",
+      "locness": {"precision": 0.434, "recall": 0.049},
+      "wi": {"precision": 0.767, "recall": 0.215},
+      "wiki_clean": {"false_edits": 11, "per_1000_words": 1.0},
+      "wiki_noise": {"precision": 0.923, "recall": 0.564}
+    },
+    "LanguageTool 6.6": {
+      "params": "rules", "notes": "command line, en-US; a match's first suggestion applied when it changes no word",
+      "locness": {"precision": 0.471, "recall": 0.105},
+      "wi": {"precision": 0.576, "recall": 0.268},
+      "wiki_clean": {"false_edits": 18, "per_1000_words": 1.7},
+      "wiki_noise": {"precision": 0.779, "recall": 0.203},
+      "words_per_second": {"cpu": 2500}
+    }
+  }
+}

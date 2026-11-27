@@ -1,0 +1,21 @@
+{
+  "base_model": "Horizon-Labs/punctuation-restoration-small (ModernBertForTokenClassification, mmBERT-small encoder, 140M); its encoder and prediction head kept, the 6-label classifier replaced by an 11-output one",
+  "labels": {"gap": ["none", ",", ".", "?", "!", ":", ";", "hyphen to the next word"], "case": ["keep", "capitalize", "lowercase"]},
+  "label_position": "the last token of each word; gaps holding anything but one of these marks and spaces are not trained (ignore index)",
+  "input": "the paragraph after the rule layer, with its punctuation as it is, up to 256 tokens",
+  "data": {
+    "paragraphs": 1970242, "tokens": 141436260, "dev": 5000,
+    "sources": "English Wikipedia 20231101.en (500,000), FineWeb-Edu sample-10BT (800,000), FineWeb sample-10BT (800,000), at most 3 paragraphs per document, 15 to 180 words, paragraphs sharing an eight-word run with the evaluation texts left out",
+    "errors": "commas dropped (more often within the first six words of a sentence, next to linking words and before conjunctions), comma splices, run-on sentences, missing final periods, question and exclamation marks written as periods, semicolons and colons written as commas, hyphens dropped, names lowercased, stray capitals; a paragraph's error rate scaled by r ~ U(0.5, 2.0)"
+  },
+  "stages": [
+    {"from": "Horizon-Labs/punctuation-restoration-small", "data": "lower error rates, 12% clean", "epochs": 1, "lr": 5e-05, "steps": 5970, "seconds": 914},
+    {"from": "stage 1", "data": "the errors above, 6% clean, fresh draw", "epochs": 1, "lr": 3e-05, "steps": 5906, "seconds": 905}
+  ],
+  "optimizer": "AdamW, weight decay 0.01, 3% warmup then linear decay, grad clip 1.0",
+  "loss": "cross-entropy on the gap logits plus cross-entropy on the case logits",
+  "batch": "length-bucketed, 24,000 tokens per batch",
+  "precision": "bf16 autocast",
+  "hardware": "one RTX 4090 48G",
+  "also_tried": "the same data on Horizon-Labs/punctuation-restoration-base (307M, 2,035 s): LOCNESS 0.700 / 0.285, clean Wikipedia 0.8 false edits per 1,000 words; no better, and three times slower on CPU, so not released"
+}

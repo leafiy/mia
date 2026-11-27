@@ -6,7 +6,7 @@
 
 Mia 是一组自己训练的中文情感分析模型。给它一段中文，它判断作者的态度是正面、负面还是中性，并给出三类各自的概率。从商品评论、微博帖子到问卷开放题和客服对话，都能直接用。权重全部以 Apache-2.0 开源，Hugging Face 和 ModelScope 都能下载。
 
-同系列还有多维情绪识别、情感依据词提取和中文关键词提取三个模型，见[全部模型](#全部模型)。
+同系列还有多维情绪识别、情感依据词提取和中文关键词提取三个模型，以及新加入的[英文标点纠错](#新成员英文标点纠错)，见[全部模型](#全部模型)。
 
 [English](#english)
 
@@ -67,6 +67,32 @@ for t, r in zip(texts, schema.batch(texts)):
 
 输入先做和训练时一样的归一化，用 [`scripts/prepare-laya-sentiment.py`](scripts/prepare-laya-sentiment.py) 里的 `normalize_text`。其余五个模型的用法见各自的模型卡。
 
+## 新成员：英文标点纠错
+
+[`mia-punctuation-en-140m`](models/mia-punctuation-en-140m/README.md) 给已经有标点的英文改标点：漏掉的逗号、粘在一起的句子、句首和专名的大小写、缩写里的撇号、复合词的连字符、标点前后的空格，一个词都不改。
+
+- **比 27B 大模型改得准。** 母语作者写的作文上（BEA-2019 LOCNESS），Mia 改的地方 71% 和人工标注一字不差，让 27B 指令模型做同一件事只有 47%。没有错的维基百科原文上，大模型乱改的地方是 Mia 的 4.6 倍。
+- **在母语作文上，是测过的所有系统里最准的**，包括 Grammarly 的 GECToR-2024、LanguageTool 和 Hugging Face 上下载最多的标点模型。
+- **只要 CPU。** 1.4 亿参数，4 个线程每秒约 3,000 词，十万词的书半分钟改完，是 27B 大模型在显卡集群上的 15 倍左右。
+- **结构上就改不了词。** 模型只给每个词后面的间隙和每个词的首字母打标签，不会像大模型那样顺手把句子改写掉。
+- **许可干净。** Apache-2.0，只用维基百科和 FineWeb 这类公开授权的英文语料训练，可以放进商业产品。
+
+| 改之前 | 改之后 |
+| --- | --- |
+| However the results were clear, the new policy worked | However, the results were clear. The new policy worked. |
+| The well known market closes at six , on sundays it doesnt open at all | The well-known market closes at six. On Sundays it doesn't open at all. |
+| In 2019 the city opened a new riverside park which quickly became popular with families | In 2019, the city opened a new riverside park, which quickly became popular with families. |
+
+| 系统 | 参数量 | 母语作文<br>查准 / 查全 | 干净文本<br>每千词乱改 | 带错文本<br>查准 / 查全 | 每秒词数 |
+| --- | ---: | :---: | ---: | :---: | ---: |
+| **mia-punctuation-en-140m** | 140M | **0.71** / 0.28 | **1.2** | **0.89** / **0.79** | **约 3,000**（4 个 CPU 线程） |
+| Qwen3.8-27B，提示词 | 27B | 0.47 / 0.45 | 5.5 | 0.81 / 0.78 | 约 200（显卡集群） |
+| GECToR-2024（RoBERTa-large） | 355M | 0.69 / 0.46 | 2.7 | 0.88 / 0.69 | 约 1,600（4 个 CPU 线程） |
+| oliverguhr/fullstop-punctuation-multilang-large | 560M | 0.40 / 0.26 | 8.7 | 0.69 / 0.68 | |
+| LanguageTool 6.6 | 规则 | 0.47 / 0.11 | 1.7 | 0.78 / 0.20 | 约 2,500 |
+
+测法、全部数字和用法见[模型卡](models/mia-punctuation-en-140m/README.md)和 `reports/mia-punctuation-en-140m/`。
+
 ## 全部模型
 
 | 模型 | 做什么 | 参数量 | 下载 |
@@ -77,6 +103,7 @@ for t, r in zip(texts, schema.batch(texts)):
 | [`mia-vad-2b`](models/mia-vad-2b/README.md) | 多维情绪识别：一次给出整体态度、效价、唤醒度、支配度、七类主导情绪和情绪强度 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-vad-2b) |
 | [`mia-evidence-2b`](models/mia-evidence-2b/README.md) | 情感依据词提取：摘出原文里决定态度的词，并判断否定翻转、反讽、让步转折等表达方式 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-evidence-2b) |
 | [`mia-keyphrase-2b`](models/mia-keyphrase-2b/README.md) | 中文关键词提取：摘出最能代表一段材料主题的关键短语 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) |
+| [`mia-punctuation-en-140m`](models/mia-punctuation-en-140m/README.md) | 英文标点纠错：逗号、断句、大小写、撇号、连字符，一个词都不改，只要 CPU | 140M | [Hugging Face](https://huggingface.co/leafiy/mia-punctuation-en-140m) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-punctuation-en-140m) |
 
 ## 适合什么文本
 
@@ -94,7 +121,7 @@ for t, r in zip(texts, schema.batch(texts)):
 ## 详细记录
 
 - [完整评测](docs/report.md)：三个发布版和几个零样本基线的成绩、公开数据集上的逐项数字、混淆矩阵、数据怎么来的、训练配方和几条训练心得
-- [六个模型是怎么训出来的](docs/mia-series.md)
+- [七个模型是怎么训出来的](docs/mia-series.md)
 - [图表页](docs/index.html)
 - `data/eval/`：全部测试集，可以直接拿来测你自己的模型
 - `reports/`、`scripts/`：各模型的报告和脚本
@@ -108,6 +135,7 @@ for t, r in zip(texts, schema.batch(texts)):
 - **Calibrated probabilities** (ECE 0.010), useful for routing uncertain cases to human review.
 - **Small and fast.** 2B parameters, fits an 8 GB GPU, 375 texts/s on an RTX 4090; the 322M lightweight version runs at 1,977 texts/s.
 - **More in the family:** multi-dimensional emotion recognition (valence, arousal, dominance, seven emotion categories, intensity), sentiment evidence extraction, and Chinese keyphrase extraction.
+- **New: English punctuation correction.** [`mia-punctuation-en-140m`](models/mia-punctuation-en-140m/README.md) fixes the commas, sentence breaks, capitals, apostrophes and hyphens of English text without changing a word. On native-speaker essays 71% of its edits match the annotator exactly, against 47% for a prompted 27B LLM, and it makes a fifth of the LLM's false edits on clean text. It runs about 15 times as fast as the LLM, on a CPU: about 3,000 words a second on 4 threads, with 140M parameters.
 
 Weights: [Hugging Face `leafiy/mia-decider-2b`](https://huggingface.co/leafiy/mia-decider-2b) · [ModelScope `leafiy2/mia-decider-2b`](https://modelscope.cn/models/leafiy2/mia-decider-2b). See [Quick start](#快速开始) for code. All weights are released under Apache-2.0.
 
@@ -124,11 +152,13 @@ Weights: [Hugging Face `leafiy/mia-decider-2b`](https://huggingface.co/leafiy/mi
 
 ## 许可
 
-- 六个模型的权重都以 **Apache-2.0** 发布，与各自的底座一致。
+- 七个模型的权重都以 **Apache-2.0** 发布，与各自的底座一致。
 - 底座：`mia-decider-2b` 和 `mia-vad-2b` 基于 [Mapika/decider-2b](https://huggingface.co/Mapika/decider-2b)（Apache-2.0，独立项目，与 TypeSafe AI 无关，底座 Qwen3.5-2B-Base），训练时混入的回放题来自 decider 仓库的 `teacher_data/`（同一许可）；`mia-qwen3.5-2b`、`mia-evidence-2b`、`mia-keyphrase-2b` 基于 Qwen3.5-2B（Apache-2.0）；`mia-laya` 基于 convaiinnovations/laya-multilingual（Apache-2.0），编码器为 jhu-clsp/mmBERT-base。Kev 与 CLM（均为 Apache-2.0）只用于对照，没有进入任何发布权重。
+- `mia-punctuation-en-140m` 基于 [Horizon-Labs/punctuation-restoration-small](https://huggingface.co/Horizon-Labs/punctuation-restoration-small)（Apache-2.0，编码器为 jhu-clsp/mmBERT-small，MIT），两者的声明见模型目录下的 `NOTICE`；训练文本来自英文维基百科（CC BY-SA 4.0）、FineWeb 与 FineWeb-Edu（ODC-By 1.0）。
 - `mia-vad-2b` 评测用的 CVAT 与 SMP2020-EWECT 不在本仓库里，请按各自发布方的条款下载使用。
+- `mia-punctuation-en-140m` 评测用的 BEA-2019 W&I+LOCNESS 不在本仓库里，请按发布方的条款下载使用。
 - 本仓库的代码、报告与评测数据的许可待定。
 
 ## 致谢
 
-Laya（convaiinnovations）、Qwen 团队、jhu-clsp 的 mmBERT、decider（Mapika）、Kev（jaredpalmer）、CLM（Contrastive-LM），以及 ChnSentiCorp、online_shopping_10_cats、eprstmt、weibo_senti_100k、DMSC、CVAT（Chinese EmoBank）、SMP2020-EWECT 这几个公开数据集的整理者。
+Laya（convaiinnovations）、Horizon Labs、Qwen 团队、jhu-clsp 的 mmBERT、decider（Mapika）、Kev（jaredpalmer）、CLM（Contrastive-LM），以及 ChnSentiCorp、online_shopping_10_cats、eprstmt、weibo_senti_100k、DMSC、CVAT（Chinese EmoBank）、SMP2020-EWECT、BEA-2019 W&I+LOCNESS、Wikipedia、FineWeb 这几个公开数据集的整理者。
