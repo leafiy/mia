@@ -1,0 +1,73 @@
+{
+  "sentiment": {
+    "type": "choice",
+    "instructions": "Judge the overall attitude the writer expresses in the text.",
+    "criteria": {
+      "negative": "the writer criticises, complains, is angry, disappointed, worried or disgusted, or mocks; sarcastic praise counts as negative",
+      "neutral": "no evaluation by the writer: factual statements, descriptions, reports of good or bad events, questions, instructions, requests; also texts where praise and criticism are both present and neither clearly dominates",
+      "positive": "the writer praises, approves, is pleased, grateful, hopeful or excited, or recommends"
+    }
+  },
+  "valence": {
+    "type": "score",
+    "isolated": false,
+    "instructions": "How positive or negative is the feeling the writer expresses?",
+    "criteria": [
+      "extremely negative: despair, rage, utter disgust",
+      "clearly negative: dissatisfied, disappointed, angry",
+      "slightly negative: a minor complaint, mild regret",
+      "no leaning, or praise and criticism cancel out",
+      "slightly positive: okay, fairly good",
+      "clearly positive: satisfied, likes it",
+      "extremely positive: ecstatic, strongly recommends, deeply moved"
+    ]
+  },
+  "arousal": {
+    "type": "score",
+    "isolated": false,
+    "instructions": "How activated is the writer's feeling? Judge only how excited it is, not whether it is good or bad.",
+    "criteria": [
+      "calm and flat, an objective statement",
+      "low: mild satisfaction or disappointment",
+      "medium: a clear feeling in an even tone",
+      "high: excited, a strong tone",
+      "extremely high: rage, ecstasy or terror, strings of exclamations or curses"
+    ]
+  },
+  "dominance": {
+    "type": "score",
+    "isolated": false,
+    "instructions": "How much control and initiative does the writer show over what they talk about?",
+    "criteria": [
+      "helpless: at others' mercy, asking for help, despairing",
+      "rather passive: resigned, worried, feeling wronged",
+      "cannot tell, or in between; an objective statement",
+      "rather active: evaluates, suggests or demands with a view of their own",
+      "forceful: commanding, threatening, condescending, categorical"
+    ]
+  },
+  "emotion": {
+    "type": "choice",
+    "instructions": "Which emotion does the writer mainly express?",
+    "criteria": {
+      "joy": "satisfaction, liking, gratitude, hope, pride, amusement",
+      "anger": "dissatisfaction with blame, being angry",
+      "sadness": "disappointment, regret, sorrow, feeling wronged, mourning",
+      "fear": "worry, anxiety, being afraid",
+      "surprise": "being startled or shocked",
+      "disgust": "dislike, revulsion, contempt, mockery",
+      "none": "an objective statement, explanation or question with no clear emotion"
+    }
+  },
+  "intensity": {
+    "type": "score",
+    "isolated": false,
+    "instructions": "How strong is the writer's dominant emotion?",
+    "criteria": [
+      "none: no clear emotion",
+      "weak",
+      "medium",
+      "strong"
+    ]
+  }
+}

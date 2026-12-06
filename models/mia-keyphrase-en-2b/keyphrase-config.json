@@ -1,0 +1,7 @@
+{
+  "user_template": "Extract the keyphrases of the passage below, from most to least important. Output JSON only.\nPassage: {text}",
+  "enable_thinking": false,
+  "max_words": 200,
+  "max_keyphrases": 10,
+  "max_new_tokens": 256
+}

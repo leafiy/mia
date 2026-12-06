@@ -1,0 +1,259 @@
+{
+  "name": "mia-vad-en-2b",
+  "task": "english-sentiment-vad-emotion",
+  "questions": {
+    "sentiment": {
+      "type": "choice",
+      "labels": [
+        "negative",
+        "neutral",
+        "positive"
+      ]
+    },
+    "valence": {
+      "type": "score",
+      "levels": [
+        0,
+        6
+      ],
+      "neutral": 3
+    },
+    "arousal": {
+      "type": "score",
+      "levels": [
+        0,
+        4
+      ]
+    },
+    "dominance": {
+      "type": "score",
+      "levels": [
+        0,
+        4
+      ]
+    },
+    "emotion": {
+      "type": "choice",
+      "labels": [
+        "joy",
+        "anger",
+        "sadness",
+        "fear",
+        "surprise",
+        "disgust",
+        "none"
+      ]
+    },
+    "intensity": {
+      "type": "score",
+      "levels": [
+        0,
+        3
+      ]
+    }
+  },
+  "base_model": "Mapika/decider-2b",
+  "base_license": "Apache-2.0",
+  "parent": "mia-vad-2b",
+  "base_chain": "Qwen/Qwen3.5-2B-Base -> Mapika/decider-2b v11 -> mia-vad-2b -> mia-vad-en-2b",
+  "architecture": "Qwen3_5ForCausalLM read as a System One decision model (decider): option-letter logits at the answer slot",
+  "params_million": 1882,
+  "weights_dtype": "bfloat16",
+  "temperature": {
+    "sentiment": 1.04,
+    "score": 0.88,
+    "emotion": 1.2,
+    "note": "inherited from mia-vad-2b; rescale emotion as p^(1.04/1.2) and renormalize"
+  },
+  "score_value": "expected level under the probabilities (valence minus 3 gives -3..3)",
+  "training_data": {
+    "six_question_rows": 15713,
+    "english_texts": 13197,
+    "sentiment_rows": 14767,
+    "replay_rows": 5379,
+    "oversample": {
+      "surprise": 4,
+      "fear": 3,
+      "sadness": 2
+    },
+    "sentiment_learned_where_agrees_with_mia_sentiment_en_2b": 10762
+  },
+  "trainer": "python -m decider.train, 1 epoch, lr 4e-6, warmup 46, schema_first_prob 0.5, none_prob 0, seed 0",
+  "optimizer_steps": 460,
+  "tokens_per_step": 32768,
+  "eval": {
+    "validation": {
+      "texts": 922,
+      "sentiment": {
+        "n": 922,
+        "acc": 0.8286,
+        "macro_f1": 0.8258,
+        "f1": {
+          "negative": 0.8357,
+          "neutral": 0.8323,
+          "positive": 0.8093
+        },
+        "precision": {
+          "negative": 0.8704,
+          "neutral": 0.7895,
+          "positive": 0.8533
+        },
+        "recall": {
+          "negative": 0.8037,
+          "neutral": 0.8801,
+          "positive": 0.7696
+        }
+      },
+      "emotion": {
+        "n": 922,
+        "acc": 0.731,
+        "macro_f1": 0.6258,
+        "f1": {
+          "joy": 0.7799,
+          "anger": 0.6091,
+          "sadness": 0.6893,
+          "fear": 0.6,
+          "surprise": 0.4,
+          "disgust": 0.4757,
+          "none": 0.8267
+        },
+        "precision": {
+          "joy": 0.7087,
+          "anger": 0.5726,
+          "sadness": 0.6489,
+          "fear": 0.6,
+          "surprise": 0.3125,
+          "disgust": 0.6377,
+          "none": 0.8564
+        },
+        "recall": {
+          "joy": 0.867,
+          "anger": 0.6505,
+          "sadness": 0.7349,
+          "fear": 0.6,
+          "surprise": 0.5556,
+          "disgust": 0.3793,
+          "none": 0.799
+        }
+      },
+      "valence": {
+        "n": 922,
+        "pearson": 0.8827,
+        "mae": 0.4094
+      },
+      "arousal": {
+        "n": 922,
+        "pearson": 0.8442,
+        "mae": 0.4072
+      },
+      "dominance": {
+        "n": 922,
+        "pearson": 0.6927,
+        "mae": 0.356
+      },
+      "intensity": {
+        "n": 922,
+        "pearson": 0.8176,
+        "mae": 0.4139
+      }
+    },
+    "validation_mia_vad_2b": {
+      "sentiment": {
+        "n": 922,
+        "acc": 0.7863,
+        "macro_f1": 0.7817,
+        "f1": {
+          "negative": 0.7739,
+          "neutral": 0.8,
+          "positive": 0.7713
+        },
+        "precision": {
+          "negative": 0.9125,
+          "neutral": 0.6998,
+          "positive": 0.8805
+        },
+        "recall": {
+          "negative": 0.6718,
+          "neutral": 0.9337,
+          "positive": 0.6863
+        }
+      },
+      "emotion": {
+        "n": 922,
+        "acc": 0.744,
+        "macro_f1": 0.6321,
+        "f1": {
+          "joy": 0.7877,
+          "anger": 0.6349,
+          "sadness": 0.702,
+          "fear": 0.65,
+          "surprise": 0.3226,
+          "disgust": 0.4949,
+          "none": 0.8324
+        },
+        "precision": {
+          "joy": 0.8294,
+          "anger": 0.6977,
+          "sadness": 0.7794,
+          "fear": 0.65,
+          "surprise": 0.2273,
+          "disgust": 0.5976,
+          "none": 0.77
+        },
+        "recall": {
+          "joy": 0.75,
+          "anger": 0.5825,
+          "sadness": 0.6386,
+          "fear": 0.65,
+          "surprise": 0.5556,
+          "disgust": 0.4224,
+          "none": 0.9057
+        }
+      },
+      "valence": {
+        "n": 922,
+        "pearson": 0.8774,
+        "mae": 0.3962
+      },
+      "arousal": {
+        "n": 922,
+        "pearson": 0.8384,
+        "mae": 0.409
+      },
+      "dominance": {
+        "n": 922,
+        "pearson": 0.6948,
+        "mae": 0.3413
+      },
+      "intensity": {
+        "n": 922,
+        "pearson": 0.8224,
+        "mae": 0.3769
+      }
+    },
+    "emobank_test": {
+      "valence": {
+        "n": 891,
+        "pearson": 0.7095
+      },
+      "arousal": {
+        "n": 891,
+        "pearson": 0.4205
+      },
+      "dominance": {
+        "n": 891,
+        "pearson": 0.3477
+      }
+    },
+    "semeval2018_valence_test": {
+      "n": 906,
+      "pearson": 0.855
+    },
+    "sentiment_on_mia_sentiment_en_validation": 0.8781,
+    "decider_heldout_general_decisions": {
+      "teacher_custom_heldout": 0.927,
+      "teacher_routing_heldout": 0.935
+    }
+  },
+  "released": "2026-12-06"
+}

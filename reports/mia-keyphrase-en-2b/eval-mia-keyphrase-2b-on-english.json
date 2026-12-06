@@ -1,0 +1,40 @@
+{
+  "model": "mia-keyphrase-2b",
+  "passages": 300,
+  "scored": 290,
+  "parsed": 1.0,
+  "phrases_per_passage": 7.8448,
+  "in_text": 0.9327,
+  "containment": {
+    "precision": 0.7103,
+    "recall": 0.6501
+  },
+  "exact": {
+    "precision": 0.5934,
+    "recall": 0.5499
+  },
+  "top3_found": 0.6506,
+  "original_f1_at_5": {
+    "inspec": {
+      "n": 40,
+      "f1": 0.4487
+    },
+    "kp20k": {
+      "n": 40,
+      "f1": 0.2137
+    },
+    "kptimes": {
+      "n": 40,
+      "f1": 0.2526
+    },
+    "openkp": {
+      "n": 60,
+      "f1": 0.2607
+    },
+    "semeval2017": {
+      "n": 20,
+      "f1": 0.2215
+    }
+  },
+  "passages_per_second": 9.7
+}

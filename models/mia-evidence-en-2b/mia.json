@@ -1,0 +1,49 @@
+{
+  "name": "mia-evidence-en-2b",
+  "task": "english-sentiment-evidence-extraction",
+  "base_model": "Qwen/Qwen3.5-2B",
+  "base_license": "Apache-2.0",
+  "parent": "mia-evidence-2b",
+  "architecture": "Qwen3_5ForConditionalGeneration (low-rank adapters r=32 on the text backbone, merged into the weights)",
+  "weights_dtype": "bfloat16",
+  "input": "text + overall attitude (positive / negative / neutral)",
+  "output": "JSON: up to 5 evidence words copied from the text (contribution, tag out of 28, polarity) and logic (pattern out of 12, negation, pivot)",
+  "training_data": "5,746 English texts labelled by an LLM (200 more held out for dev); not distributed",
+  "epochs": 3,
+  "learning_rate": 0.0001,
+  "batch_size": 16,
+  "eval_heldout_vs_labeller": {
+    "n": 399,
+    "parsed": 1.0,
+    "words_in_text": 0.9967,
+    "precision": 0.8988,
+    "recall": 0.8387,
+    "exact_word_recall": 0.6342,
+    "on_exact_words": {
+      "contribution": 0.9395,
+      "tag": 0.7909,
+      "polarity": 0.937
+    },
+    "pattern": 0.802,
+    "negation": 0.9649,
+    "pivot_overlap": 0.8596
+  },
+  "eval_heldout_vs_labeller_mia_evidence_2b": {
+    "n": 399,
+    "parsed": 1.0,
+    "words_in_text": 0.9885,
+    "precision": 0.7569,
+    "recall": 0.8339,
+    "exact_word_recall": 0.5256,
+    "on_exact_words": {
+      "contribution": 0.9149,
+      "tag": 0.6109,
+      "polarity": 0.8906
+    },
+    "pattern": 0.5388,
+    "negation": 0.9348,
+    "pivot_overlap": 0.812
+  },
+  "throughput": "9.2 texts/s on RTX 3080, bf16, batch 32, transformers generate",
+  "released": "2026-12-06"
+}

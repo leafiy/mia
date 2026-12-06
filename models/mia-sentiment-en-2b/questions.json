@@ -1,0 +1,11 @@
+{
+  "sentiment": {
+    "type": "choice",
+    "instructions": "Judge the overall attitude the writer expresses in the text.",
+    "criteria": {
+      "negative": "the writer criticises, complains, is angry, disappointed, worried or disgusted, or mocks; sarcastic praise counts as negative",
+      "neutral": "no evaluation by the writer: factual statements, descriptions, reports of good or bad events, questions, instructions, requests; also texts where praise and criticism are both present and neither clearly dominates",
+      "positive": "the writer praises, approves, is pleased, grateful, hopeful or excited, or recommends"
+    }
+  }
+}

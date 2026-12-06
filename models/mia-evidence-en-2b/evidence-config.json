@@ -1,0 +1,60 @@
+{
+  "user_template": "Extract the evidence words that carry the writer's attitude in the text below and identify the expression pattern. Output JSON only.\nText: {text}\nOverall attitude: {sentiment}",
+  "enable_thinking": false,
+  "sentiments": [
+    "positive",
+    "negative",
+    "neutral"
+  ],
+  "polarities": [
+    "positive",
+    "negative",
+    "neutral"
+  ],
+  "tags": [
+    "degree adverb",
+    "negation adverb",
+    "positive verb",
+    "negative verb",
+    "action verb",
+    "expectation verb",
+    "evaluative verb",
+    "positive adjective",
+    "negative adjective",
+    "neutral adjective",
+    "emotion noun",
+    "pejorative noun",
+    "commendatory noun",
+    "positive phrase",
+    "negative phrase",
+    "comparative structure",
+    "discourse marker",
+    "filler",
+    "rhetorical question",
+    "irony marker",
+    "self-mockery",
+    "exclamation",
+    "conditional urging",
+    "conditional hypothesis",
+    "time or state statement",
+    "truth negation",
+    "idiomatic structure",
+    "concession and turn"
+  ],
+  "patterns": [
+    "direct statement",
+    "negation flip",
+    "irony reversal",
+    "intensified",
+    "contrast",
+    "neutral statement",
+    "concession and turn",
+    "rhetorical question",
+    "conditional urging",
+    "discourse opener",
+    "idiom as a whole",
+    "objective state report"
+  ],
+  "max_evidence": 5,
+  "max_new_tokens": 512
+}

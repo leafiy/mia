@@ -1,0 +1,18 @@
+{
+  "model": "mia-evidence-2b",
+  "n": 399,
+  "parsed": 1.0,
+  "words_in_text": 0.9885,
+  "precision": 0.7569,
+  "recall": 0.8339,
+  "exact_word_recall": 0.5256,
+  "on_exact_words": {
+    "contribution": 0.9149,
+    "tag": 0.6109,
+    "polarity": 0.8906
+  },
+  "pattern": 0.5388,
+  "negation": 0.9348,
+  "pivot_overlap": 0.812,
+  "rows_per_second": 10.0
+}

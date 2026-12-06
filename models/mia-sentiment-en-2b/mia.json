@@ -1,0 +1,113 @@
+{
+  "name": "mia-sentiment-en-2b",
+  "task": "english-sentiment-classification",
+  "questions": {
+    "sentiment": {
+      "type": "choice",
+      "labels": [
+        "negative",
+        "neutral",
+        "positive"
+      ]
+    }
+  },
+  "base_model": "Mapika/decider-2b",
+  "base_license": "Apache-2.0",
+  "parent": "mia-decider-2b",
+  "base_chain": "Qwen/Qwen3.5-2B-Base -> Mapika/decider-2b v11 -> mia-decider-2b -> mia-sentiment-en-2b",
+  "architecture": "Qwen3_5ForCausalLM read as a System One decision model (decider): option-letter logits at the answer slot",
+  "params_million": 1882,
+  "weights_dtype": "bfloat16",
+  "temperature": "inherited from mia-decider-2b, not refitted on English",
+  "training_data": {
+    "english_rows": 14767,
+    "replay_rows": 2606,
+    "by_source": {
+      "real-world English documents (not distributed)": 5466,
+      "DynaSent": 2740,
+      "TweetEval": 1642,
+      "Amazon Reviews 2023": 1341,
+      "GoEmotions": 1185,
+      "Tweet Sentiment Extraction": 840,
+      "Yelp reviews": 568,
+      "SemEval-2018 Task 1": 188,
+      "Movie Rationales": 186,
+      "ASTE-V2": 162,
+      "SST-5": 159,
+      "EmoBank": 152,
+      "Financial PhraseBank": 138
+    },
+    "labels": "LLM labels under the written question; real-world rows kept where a second LLM agrees, public rows where the corpus label agrees, public rows without a three-way label keep the LLM label"
+  },
+  "trainer": "python -m decider.train, 1 epoch, lr 4e-6, warmup 10, schema_first_prob 0.5, none_prob 0, seed 0",
+  "optimizer_steps": 101,
+  "tokens_per_step": 32768,
+  "eval": {
+    "validation": {
+      "rows": 1206,
+      "accuracy": 0.8814,
+      "macro_f1": 0.8825,
+      "ece": 0.028,
+      "mia_decider_2b": {
+        "accuracy": 0.8325,
+        "macro_f1": 0.837,
+        "ece": 0.0679
+      }
+    },
+    "original_labels": {
+      "amazon2023": {
+        "rows": 1000,
+        "accuracy": 0.867,
+        "macro_f1": 0.8999,
+        "mia_decider_2b_accuracy": 0.705
+      },
+      "dynasent": {
+        "rows": 1000,
+        "accuracy": 0.736,
+        "macro_f1": 0.7357,
+        "mia_decider_2b_accuracy": 0.63
+      },
+      "fpb": {
+        "rows": 251,
+        "accuracy": 0.5697,
+        "macro_f1": 0.3311,
+        "mia_decider_2b_accuracy": 0.5578
+      },
+      "semeval2018": {
+        "rows": 906,
+        "accuracy": 0.6887,
+        "macro_f1": 0.6526,
+        "mia_decider_2b_accuracy": 0.6921
+      },
+      "sst5": {
+        "rows": 1000,
+        "accuracy": 0.807,
+        "macro_f1": 0.6993,
+        "mia_decider_2b_accuracy": 0.711
+      },
+      "tse": {
+        "rows": 1000,
+        "accuracy": 0.692,
+        "macro_f1": 0.6944,
+        "mia_decider_2b_accuracy": 0.691
+      },
+      "tweet_eval": {
+        "rows": 1000,
+        "accuracy": 0.712,
+        "macro_f1": 0.6964,
+        "mia_decider_2b_accuracy": 0.727
+      },
+      "yelp": {
+        "rows": 1000,
+        "accuracy": 0.943,
+        "macro_f1": 0.9603,
+        "mia_decider_2b_accuracy": 0.807
+      }
+    },
+    "decider_heldout_general_decisions": {
+      "teacher_custom_heldout": 0.933,
+      "teacher_routing_heldout": 0.925
+    }
+  },
+  "released": "2026-12-06"
+}

@@ -1,0 +1,120 @@
+{
+  "model": "mia-vad-en-2b",
+  "sets": {
+    "valid": {
+      "sentiment": {
+        "n": 922,
+        "acc": 0.8286,
+        "macro_f1": 0.8258,
+        "f1": {
+          "negative": 0.8357,
+          "neutral": 0.8323,
+          "positive": 0.8093
+        },
+        "precision": {
+          "negative": 0.8704,
+          "neutral": 0.7895,
+          "positive": 0.8533
+        },
+        "recall": {
+          "negative": 0.8037,
+          "neutral": 0.8801,
+          "positive": 0.7696
+        }
+      },
+      "emotion": {
+        "n": 922,
+        "acc": 0.731,
+        "macro_f1": 0.6258,
+        "f1": {
+          "joy": 0.7799,
+          "anger": 0.6091,
+          "sadness": 0.6893,
+          "fear": 0.6,
+          "surprise": 0.4,
+          "disgust": 0.4757,
+          "none": 0.8267
+        },
+        "precision": {
+          "joy": 0.7087,
+          "anger": 0.5726,
+          "sadness": 0.6489,
+          "fear": 0.6,
+          "surprise": 0.3125,
+          "disgust": 0.6377,
+          "none": 0.8564
+        },
+        "recall": {
+          "joy": 0.867,
+          "anger": 0.6505,
+          "sadness": 0.7349,
+          "fear": 0.6,
+          "surprise": 0.5556,
+          "disgust": 0.3793,
+          "none": 0.799
+        }
+      },
+      "valence": {
+        "n": 922,
+        "pearson": 0.8827,
+        "mae": 0.4094
+      },
+      "arousal": {
+        "n": 922,
+        "pearson": 0.8442,
+        "mae": 0.4072
+      },
+      "dominance": {
+        "n": 922,
+        "pearson": 0.6927,
+        "mae": 0.356
+      },
+      "intensity": {
+        "n": 922,
+        "pearson": 0.8176,
+        "mae": 0.4139
+      }
+    },
+    "senti_valid": {
+      "n": 1206,
+      "acc": 0.8781,
+      "macro_f1": 0.8797,
+      "f1": {
+        "negative": 0.8892,
+        "neutral": 0.8507,
+        "positive": 0.8992
+      },
+      "precision": {
+        "negative": 0.9363,
+        "neutral": 0.8228,
+        "positive": 0.8871
+      },
+      "recall": {
+        "negative": 0.8465,
+        "neutral": 0.8806,
+        "positive": 0.9116
+      },
+      "ece": 0.0277
+    },
+    "emobank": {
+      "valence": {
+        "n": 891,
+        "pearson": 0.7095
+      },
+      "arousal": {
+        "n": 891,
+        "pearson": 0.4205
+      },
+      "dominance": {
+        "n": 891,
+        "pearson": 0.3477
+      }
+    },
+    "semeval2018": {
+      "valence": {
+        "n": 906,
+        "pearson": 0.855
+      }
+    }
+  }
+}

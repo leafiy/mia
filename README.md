@@ -6,7 +6,7 @@
 
 Mia 是一组自己训练的中文情感分析模型。给它一段中文，它判断作者的态度是正面、负面还是中性，并给出三类各自的概率。从商品评论、微博帖子到问卷开放题和客服对话，都能直接用。权重全部以 Apache-2.0 开源，Hugging Face 和 ModelScope 都能下载。
 
-同系列还有多维情绪识别、情感依据词提取和中文关键词提取三个模型，以及新加入的[英文标点纠错](#新成员英文标点纠错)，见[全部模型](#全部模型)。
+同系列还有多维情绪识别、情感依据词提取和中文关键词提取三个模型，以及新加入的[英文标点纠错](#新成员英文标点纠错)和[四个英文版](#新成员英文版)，见[全部模型](#全部模型)。
 
 [English](#english)
 
@@ -93,6 +93,24 @@ for t, r in zip(texts, schema.batch(texts)):
 
 测法、全部数字和用法见[模型卡](models/mia-punctuation-en-140m/README.md)和 `reports/mia-punctuation-en-140m/`。
 
+## 新成员：英文版
+
+情感、多维情绪、依据词和关键词四个模型有了英文版，各从对应的中文模型接着训。题目和输出格式不变，选项换成英文，顺序和中文版一样。
+
+| 模型 | 从哪个接着训 | 英文验证集上 |
+| --- | --- | --- |
+| [`mia-sentiment-en-2b`](models/mia-sentiment-en-2b/README.md) | `mia-decider-2b` | 三分类准确率 0.881（中文版直接读英文 0.833），ECE 0.028 |
+| [`mia-vad-en-2b`](models/mia-vad-en-2b/README.md) | `mia-vad-2b` | 效价 r 0.883、唤醒度 r 0.844，整体态度 0.829（中文版 0.786） |
+| [`mia-evidence-en-2b`](models/mia-evidence-en-2b/README.md) | `mia-evidence-2b` | 摘词查准 0.899、查全 0.839，表达模式 0.802（中文版 0.539） |
+| [`mia-keyphrase-en-2b`](models/mia-keyphrase-en-2b/README.md) | `mia-keyphrase-2b` | 99.4% 的短语逐字在原文里，参考答案的前三个摘到 77.8%（中文版 65.1%） |
+
+- 公开测试集的原标签上，情感模型在 Yelp 评论上 0.943、Amazon 评论上 0.867，比中文版直接读英文高 13.6 和 16.2 个点。
+- 多维情绪和人的打分对得上：SemEval-2018 推文的效价 r 0.855，EmoBank 句子的效价 r 0.710。
+- Financial PhraseBank 按投资者的立场标，「营业利润下降」在那里算负面，在 Mia 里是报道一件坏事、作者没表态，算中性，准确率只有 0.570。
+- 主导情绪这一轮没有比中文版好（0.744 对 0.731），提高的是整体态度那道题。
+
+怎么训的见[全系列总结](docs/mia-series.md#九四个英文版从中文模型接着训)，用法见各自的模型卡。
+
 ## 全部模型
 
 | 模型 | 做什么 | 参数量 | 下载 |
@@ -101,9 +119,13 @@ for t, r in zip(texts, schema.batch(texts)):
 | [`mia-qwen3.5-2b`](models/mia-qwen3.5-2b/README.md) | 情感分析，只用 transformers 就能加载，中性认得最准 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-qwen3.5-2b) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) |
 | [`mia-laya`](models/mia-laya/README.md) | 情感分析轻量版，每秒近 2,000 条 | 322M | [Hugging Face](https://huggingface.co/leafiy/mia-laya) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-laya) |
 | [`mia-vad-2b`](models/mia-vad-2b/README.md) | 多维情绪识别：一次给出整体态度、效价、唤醒度、支配度、七类主导情绪和情绪强度 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-vad-2b) |
-| [`mia-evidence-2b`](models/mia-evidence-2b/README.md) | 情感依据词提取：摘出原文里决定态度的词，并判断否定翻转、反讽、让步转折等表达方式 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-evidence-2b) |
+| [`mia-evidence-2b`](models/mia-evidence-2b/README.md) | 情感依据词提取：摘出原文里决定态度的词，并判断否定翻转、反讽、让步转折等表达方式 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-evidence-2b) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-evidence-2b) |
 | [`mia-keyphrase-2b`](models/mia-keyphrase-2b/README.md) | 中文关键词提取：摘出最能代表一段材料主题的关键短语 | 2B | [ModelScope](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) |
 | [`mia-punctuation-en-140m`](models/mia-punctuation-en-140m/README.md) | 英文标点纠错：逗号、断句、大小写、撇号、连字符，一个词都不改，只要 CPU | 140M | [Hugging Face](https://huggingface.co/leafiy/mia-punctuation-en-140m) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-punctuation-en-140m) |
+| [`mia-sentiment-en-2b`](models/mia-sentiment-en-2b/README.md) | 英文情感分析：正面 / 负面 / 中性，`mia-decider-2b` 的英文版 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-sentiment-en-2b) |
+| [`mia-vad-en-2b`](models/mia-vad-en-2b/README.md) | 英文多维情绪识别，`mia-vad-2b` 的英文版 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-vad-en-2b) |
+| [`mia-evidence-en-2b`](models/mia-evidence-en-2b/README.md) | 英文情感依据词提取，`mia-evidence-2b` 的英文版 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-evidence-en-2b) |
+| [`mia-keyphrase-en-2b`](models/mia-keyphrase-en-2b/README.md) | 英文关键词提取，`mia-keyphrase-2b` 的英文版 | 2B | [Hugging Face](https://huggingface.co/leafiy/mia-keyphrase-en-2b) |
 
 ## 适合什么文本
 
@@ -121,7 +143,7 @@ for t, r in zip(texts, schema.batch(texts)):
 ## 详细记录
 
 - [完整评测](docs/report.md)：三个发布版和几个零样本基线的成绩、公开数据集上的逐项数字、混淆矩阵、数据怎么来的、训练配方和几条训练心得
-- [七个模型是怎么训出来的](docs/mia-series.md)
+- [十一个模型是怎么训出来的](docs/mia-series.md)
 - [图表页](docs/index.html)
 - `data/eval/`：全部测试集，可以直接拿来测你自己的模型
 - `reports/`、`scripts/`：各模型的报告和脚本
@@ -136,6 +158,7 @@ for t, r in zip(texts, schema.batch(texts)):
 - **Small and fast.** 2B parameters, fits an 8 GB GPU, 375 texts/s on an RTX 4090; the 322M lightweight version runs at 1,977 texts/s.
 - **More in the family:** multi-dimensional emotion recognition (valence, arousal, dominance, seven emotion categories, intensity), sentiment evidence extraction, and Chinese keyphrase extraction.
 - **New: English punctuation correction.** [`mia-punctuation-en-140m`](models/mia-punctuation-en-140m/README.md) fixes the commas, sentence breaks, capitals, apostrophes and hyphens of English text without changing a word. On native-speaker essays 71% of its edits match the annotator exactly, against 47% for a prompted 27B LLM, and it makes a fifth of the LLM's false edits on clean text. It runs about 15 times as fast as the LLM, on a CPU: about 3,000 words a second on 4 threads, with 140M parameters.
+- **New: English versions** of four models, each continued from its Chinese parent with the same questions and output formats: [`mia-sentiment-en-2b`](models/mia-sentiment-en-2b/README.md), [`mia-vad-en-2b`](models/mia-vad-en-2b/README.md), [`mia-evidence-en-2b`](models/mia-evidence-en-2b/README.md) and [`mia-keyphrase-en-2b`](models/mia-keyphrase-en-2b/README.md). English sentiment accuracy on the validation set goes from 0.833 (the Chinese model reading English) to 0.881, and reaches 0.943 on the original labels of Yelp reviews.
 
 Weights: [Hugging Face `leafiy/mia-decider-2b`](https://huggingface.co/leafiy/mia-decider-2b) · [ModelScope `leafiy2/mia-decider-2b`](https://modelscope.cn/models/leafiy2/mia-decider-2b). See [Quick start](#快速开始) for code. All weights are released under Apache-2.0.
 
@@ -152,13 +175,14 @@ Weights: [Hugging Face `leafiy/mia-decider-2b`](https://huggingface.co/leafiy/mi
 
 ## 许可
 
-- 七个模型的权重都以 **Apache-2.0** 发布，与各自的底座一致。
+- 十一个模型的权重都以 **Apache-2.0** 发布，与各自的底座一致。
 - 底座：`mia-decider-2b` 和 `mia-vad-2b` 基于 [Mapika/decider-2b](https://huggingface.co/Mapika/decider-2b)（Apache-2.0，独立项目，与 TypeSafe AI 无关，底座 Qwen3.5-2B-Base），训练时混入的回放题来自 decider 仓库的 `teacher_data/`（同一许可）；`mia-qwen3.5-2b`、`mia-evidence-2b`、`mia-keyphrase-2b` 基于 Qwen3.5-2B（Apache-2.0）；`mia-laya` 基于 convaiinnovations/laya-multilingual（Apache-2.0），编码器为 jhu-clsp/mmBERT-base。Kev 与 CLM（均为 Apache-2.0）只用于对照，没有进入任何发布权重。
 - `mia-punctuation-en-140m` 基于 [Horizon-Labs/punctuation-restoration-small](https://huggingface.co/Horizon-Labs/punctuation-restoration-small)（Apache-2.0，编码器为 jhu-clsp/mmBERT-small，MIT），两者的声明见模型目录下的 `NOTICE`；训练文本来自英文维基百科（CC BY-SA 4.0）、FineWeb 与 FineWeb-Edu（ODC-By 1.0）。
 - `mia-vad-2b` 评测用的 CVAT 与 SMP2020-EWECT 不在本仓库里，请按各自发布方的条款下载使用。
 - `mia-punctuation-en-140m` 评测用的 BEA-2019 W&I+LOCNESS 不在本仓库里，请按发布方的条款下载使用。
+- 四个英文版各从对应的中文模型接着训，底座同中文版：`mia-sentiment-en-2b`、`mia-vad-en-2b` 经 decider-2b，`mia-evidence-en-2b`、`mia-keyphrase-en-2b` 经 Qwen3.5-2B。训练和评测用到的公开语料（见各模型卡）不在本仓库里，请按各自发布方的条款下载使用。
 - 本仓库的代码、报告与评测数据的许可待定。
 
 ## 致谢
 
-Laya（convaiinnovations）、Horizon Labs、Qwen 团队、jhu-clsp 的 mmBERT、decider（Mapika）、Kev（jaredpalmer）、CLM（Contrastive-LM），以及 ChnSentiCorp、online_shopping_10_cats、eprstmt、weibo_senti_100k、DMSC、CVAT（Chinese EmoBank）、SMP2020-EWECT、BEA-2019 W&I+LOCNESS、Wikipedia、FineWeb 这几个公开数据集的整理者。
+Laya（convaiinnovations）、Horizon Labs、Qwen 团队、jhu-clsp 的 mmBERT、decider（Mapika）、Kev（jaredpalmer）、CLM（Contrastive-LM），以及 ChnSentiCorp、online_shopping_10_cats、eprstmt、weibo_senti_100k、DMSC、CVAT（Chinese EmoBank）、SMP2020-EWECT、BEA-2019 W&I+LOCNESS、Wikipedia、FineWeb，以及英文版用到的 DynaSent、TweetEval、Amazon Reviews 2023、GoEmotions、Tweet Sentiment Extraction、Yelp reviews、SemEval-2018 Task 1、Movie Rationales、ASTE-V2、SST-5、EmoBank、Financial PhraseBank、OpenKP、KP20k、KPTimes、Inspec、SemEval-2017 Task 10 这几个公开数据集的整理者。
