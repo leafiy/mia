@@ -30,37 +30,29 @@ metrics:
 - f1
 ---
 
-# Mia Laya · 3.22 亿参数，每秒处理 1,977 条中文短评
+# Mia Laya｜3.22 亿参数，2.72 秒分完 5,372 条中文短文本
 
-同一张 RTX 4090，每批 64 条，Mia Decider 2B 每秒处理 375 条短评。换成 Mia Laya，速度提高到 **每秒 1,977 条**，约为前者的 **5.3 倍**。
+要给一万条外卖评价分好评、差评和中性，按 Mia Laya 这次的批处理速度，**大约需要 5 秒**。
 
-权重约 1.3 GB。用一张 8 GB 显卡就能给中文短评批量标出正面、中性、负面和对应的概率。
+我们用一张 RTX 4090 测了 5,372 条中文短文本。Decider 2B 用时 14.31 秒，换成 Laya，只用 2.72 秒，平均每秒 **1,977 条**。
 
-## 900 条行业模板句，只差 3 条
+权重约 **1.3 GB**，一张 8 GB 显卡就能运行。
 
-Mia Laya 答对 843 条，Decider 答对 846 条。换到 5,372 条留出短文本，两者的准确率分别为 **81.72%** 和 **88.12%**。
+[ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-laya) · [Hugging Face 下载](https://huggingface.co/leafiy/mia-laya) · [GitHub](https://github.com/leafiy/mia) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-laya) · Apache-2.0
 
-选模型时尤其值得看中性召回率。Laya 是 77.0%，Decider 是 87.6%，Qwen3.5 版是 89.2%。训练 Laya 时去掉了褒贬并存的句子。经常遇到「房间很干净，就是隔音太差」这类评论，可以用 Decider 判整句态度，再用 Evidence 摘出两面的理由。
+## 900 条行业模板句，和 Decider 2B 只差三条
 
-[Mia 项目主页](https://github.com/leafiy/mia) · [ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-laya) · [Hugging Face 下载](https://huggingface.co/leafiy/mia-laya) · [训练与评测](https://github.com/leafiy/mia/tree/main/reports/mia-laya)
+我们按 30 个行业、5 种文体准备了 900 条模板句。三种情感各 300 条。Mia Laya 答对 **843 条**，Decider 2B 答对 846 条。
 
-A 322M-parameter Chinese sentiment classifier for high-throughput batches of short texts.
+再看真实短文本。三款模型读的是同一批原文，Laya 的处理速度约为 Decider 的 **5.3 倍**。
 
-## Mia Pro 和 Mia J28H 即将开源
+| 三分类模型 | 5,372 条用时 | 每秒条数 | 三分类准确率 | 中性召回率 |
+| --- | ---: | ---: | ---: | ---: |
+| [Mia Decider 2B](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | 14.31 秒 | 375 | **88.12%** | 87.6% |
+| [Mia Qwen3.5 2B](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 8.59 秒 | 626 | 87.10% | **89.2%** |
+| [Mia Laya 322M](https://github.com/leafiy/mia/tree/main/models/mia-laya) | **2.72 秒** | **1,977** | 81.72% | 77.0% |
 
-> 这隔音效果绝了，楼上小孩背的课文我都会了。
->
-> 这家民宿差评，住了三天完全不想退房。
-
-第一句说「绝了」，其实在抱怨。第二句写「差评」，却舍不得退房。**Mia J28H 两句都判对了。**
-
-我们拿了 150 条「阴阳怪气」的中文考它。它答对了 **141 条，准确率 94.0%**。Opus 和 Astra 是我们现在的教师模型。专挑这种反话试下来，J28H 跟两位老师也能打得有来有回。
-
-**Mia Pro 仍然只有 2B。** 在同一组 149 条日常难句里，现版 Mia Decider 答对 26 条，Mia Pro 答对 **97 条**。这次我们用 97,887 条软标签重新训练，再把人工复核时总结的 8 条判断规则写进题目。比如，一个人没抢到票，发帖时顺手打了个「哈哈」，也可能是在抱怨。
-
-**Mia J28H 有 28 层，主干约 119 亿参数。** 加练 10,893 条难句后，它在另一组 99 条自编难句上答对 82 条。我们又从小红书标题、正文、评论和微博里各选了 30 条做盲评。J28H 在 120 条里**答对 95 条**，比现版 Mia Decider 多 7 条，58 条正面一条也没漏。
-
-以上是 `mia-pro` 和 `mia-j28h` 两款候选版的实测成绩。正式版还在继续优化。
+单张 RTX 4090，每批 64 条。[5,372 条留出文本](https://github.com/leafiy/mia/blob/main/data/eval/unseen-test.jsonl)来自与训练集不同的来源批次，标签经过大模型重标。[完整评测和其他开源模型对照](https://github.com/leafiy/mia/blob/main/docs/report.md)
 
 ## 快速开始
 
@@ -76,45 +68,40 @@ hf download leafiy/mia-laya --local-dir mia-laya
 import json
 from laya import load
 
-agent = load('mia-laya/final', device='cuda')
-questions = json.load(open('mia-laya/questions.json', encoding='utf-8'))
-result = agent.predict_batch([{'text': '这家店的服务真的没话说'}], questions, batch_size=1)[0]
-print(result['answers']['sentiment'])   # choice / probabilities / confidence
+agent = load("mia-laya/final", device="cuda")
+with open("mia-laya/questions.json", encoding="utf-8") as f:
+    questions = json.load(f)
+
+texts = ["这家店的服务真的没话说", "菜不错就是贵", "外卖送到时汤洒了一半"]
+rows = [{"text": text} for text in texts]
+for text, result in zip(texts, agent.predict_batch(rows, questions, batch_size=64, sort_by_length=True)):
+    answer = result["answers"]["sentiment"]
+    print(text, answer["choice"], answer["probabilities"])
 ```
 
-输入先做和训练时一样的归一化，用 [`normalize_text`](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)。
+把示例里的 `texts` 换成自己的评论列表即可。做三分类使用 `choice` 和 `probabilities`，训练的是 Laya 的选择题分类头。
 
-## 三分类和正负二选一，分开看成绩
+## 大批量点评怎么处理
 
-5,372 条留出文本中，2,612 条的参考答案是中性。只分正负的模型在这些题上没有合适的选项。
+上面的示例只放了三条评论。测速时，我们每次送入 512 条，用 `sort_by_length=True` 让长度相近的文本排在一起，再按 64 条一批计算。
 
-| 模型 | 留出集三分类 | 30 行业三分类 | 留出集正负二选一 | 每秒条数 |
-| --- | ---: | ---: | ---: | ---: |
-| [Mia Decider 2B](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | **88.12%** | 94.00% | **97.8%** | 375 |
-| [Mia Qwen3.5 2B](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 87.10% | **94.11%** | 97.2% | 626 |
-| [Mia Laya](https://github.com/leafiy/mia/tree/main/models/mia-laya) | 81.72% | 93.67% | 95.4% | 1,977 |
-| [Cardiff NLP · XLM-R](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment) | 69.3% | 66.4% | 92.1% | 3,650 |
-| [lxyuan · DistilBERT](https://huggingface.co/lxyuan/distilbert-base-multilingual-cased-sentiments-student) | 48.6% | 56.0% | 88.5% | 6,699 |
-| [Tabularis · 五档合成三类](https://huggingface.co/tabularisai/multilingual-sentiment-analysis) | 62.2% | 77.7% | 83.7% | 6,556 |
-| [Erlangshen 330M](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-330M-Sentiment) | 仅正负 | 仅正负 | 88.0% | 1,378 |
-| [Erlangshen 110M](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-110M-Sentiment) | 仅正负 | 仅正负 | 87.1% | 3,809 |
-| [UER 大众点评](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese) | 仅正负 | 仅正负 | 88.5% | 3,812 |
-| [UER 京东](https://huggingface.co/uer/roberta-base-finetuned-jd-binary-chinese) | 仅正负 | 仅正负 | 83.9% | 3,795 |
+统计外卖或电商评价，可以直接取 `choice` 计数。想优先读最明确的投诉，就按 `probabilities["负面"]` 从高到低排序。
 
-三分类的第二套题有 900 条模板句，覆盖 30 个行业、5 种文体。正负二选一仅统计有明确正负标签的文本，取正负概率更高的一类。速度在同一张 RTX 4090 上测得。
+Laya 训练时使用了 72,610 条短文本，去掉了褒贬混合的样本。要分析「菜不错就是贵」这类评价，可以把 [Decider](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) 和 [Evidence](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b) 组合起来，分别保留对菜品和价格的态度。
 
-酒店和商品评论上，Erlangshen 330M 表现突出。它在 ChnSentiCorp、网购评论和 eprstmt 上的二分类准确率分别为 96.8%、98.9% 和 99.7%，三项都高于这三款 Mia 模型。
+批量处理前，按训练时的方式[归一化文本](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)。
 
-[下载三分类评测集](https://github.com/leafiy/mia/tree/main/data/eval) · [查看全部模型在微博、豆瓣、酒店和商品评论上的成绩](https://github.com/leafiy/mia/blob/main/docs/report.md)
+## 开源预告 · Mia Pro 和 Mia J28H
 
-## 使用建议
+「这家民宿差评，住了三天完全不想退房。」Mia J28H 判正面。「这隔音效果绝了，楼上小孩背的课文我都会了。」它判负面。
 
-- 中性召回 0.770，低于 2B 的两个版本，错法多是把中性判成正面或负面。
-- 训练时去掉了好评差评并存的文本，这类文本的输出没有定义。
-- 只训练了三分类的 choice 头，返回里的 `act_probability` 没有训练过，别拿它做分流。
-- 训练文本都在 100 字以内，长评论上准确率会下降。
+**150 道「阴阳怪气」的题，J28H 答对 141 道。** 专挑这种中文反话试下来，J28H 跟 Opus、Astra 两位老师也能打得有来有回。
 
-## 底座和训练配方
+Mia Pro 和现版 Decider 同为 2B。149 条日常难句，Decider 答对 26 条，**Pro 答对 97 条**，多了 71 条。
+
+[两款候选版的训练故事和盲评成绩](https://github.com/leafiy/mia#即将开源的-mia-j28h-和-mia-pro) · 正式版即将开源
+
+## 模型和训练数据
 
 | 项目 | 说明 |
 | --- | --- |
@@ -127,22 +114,13 @@ print(result['answers']['sentiment'])   # choice / probabilities / confidence
 | 训练 | 3 轮，有效 batch 256，AdamW 编码器 2e-5 / 头 1e-4，类别权重 balanced，RTX 3080 约 25 分钟 |
 | 留出测试 5,372 条 | 准确率 0.8172 · Macro-F1 0.8028 · 召回 负 0.794 / 中 0.770 / 正 0.894 |
 | 30 行业 900 条 | 准确率 0.9367 · Macro-F1 0.9362 · 中性召回 0.833 |
-| 速度 | RTX 4090，batch 64：每秒 1,977 条 |
+| 速度 | RTX 4090，batch 64，每秒 1,977 条 |
 | 依赖 | `laya==0.3.20`（当时环境 torch 2.14.0、transformers 5.17.0） |
 | 许可 | Apache-2.0 |
 
-完整报告和训练脚本在 [GitHub](https://github.com/leafiy/mia) 的 `reports/mia-laya/` 和 `scripts/train-laya-sentiment.py`。
+[训练过程](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项成绩](https://github.com/leafiy/mia/tree/main/reports/mia-laya) · [全部六款中文模型](https://github.com/leafiy/mia#六个中文模型和下载地址)
 
-## 六个中文模型和下载地址
-
-| 要做什么 | 模型 | 特点 | ModelScope | Hugging Face |
-| --- | --- | --- | --- | --- |
-| 统计评论中的正面、中性和负面 | [`mia-decider-2b`](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | 留出集准确率 88.12% | [下载](https://modelscope.cn/models/leafiy2/mia-decider-2b) | [下载](https://huggingface.co/leafiy/mia-decider-2b) |
-| 用 Transformers 分类，重视中性召回 | [`mia-qwen3.5-2b`](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 中性召回率 89.2% | [下载](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) | [下载](https://huggingface.co/leafiy/mia-qwen3.5-2b) |
-| 批量处理大量短评 | [`mia-laya`](https://github.com/leafiy/mia/tree/main/models/mia-laya) | RTX 4090 每秒 1,977 条 | [下载](https://modelscope.cn/models/leafiy2/mia-laya) | [下载](https://huggingface.co/leafiy/mia-laya) |
-| 区分情绪种类，衡量情绪强度 | [`mia-vad-2b`](https://github.com/leafiy/mia/tree/main/models/mia-vad-2b) | 一次调用返回六组概率 | [下载](https://modelscope.cn/models/leafiy2/mia-vad-2b) | [介绍](https://huggingface.co/leafiy/mia-vad-2b) |
-| 标出好评和差评的原话 | [`mia-evidence-2b`](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b) | 逐字 F1 58.46% | [下载](https://modelscope.cn/models/leafiy2/mia-evidence-2b) | [下载](https://huggingface.co/leafiy/mia-evidence-2b) |
-| 提取完整的主题短语 | [`mia-keyphrase-2b`](https://github.com/leafiy/mia/tree/main/models/mia-keyphrase-2b) | 前三覆盖率 62.86% | [下载](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) | [介绍](https://huggingface.co/leafiy/mia-keyphrase-2b) |
+High-throughput Chinese sentiment classification with a 322M-parameter encoder.
 
 ## 引用
 

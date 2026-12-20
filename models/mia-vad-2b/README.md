@@ -31,30 +31,28 @@ metrics:
 - pearsonr
 ---
 
-# Mia VAD 2B · 同样是负面，分清愤怒和悲伤
+# Mia VAD 2B｜「我要投诉到底」和「算了，反正也没人管」差在哪儿
 
-「太气人了」和「心里空落落的」都能归到负面。前一句更像愤怒，后一句更像悲伤。
+两位顾客都不满意。要做回访，我更想先联系说「算了」的那一位。
 
-想知道是哪种情绪、强度有多大、作者觉得自己能不能掌控局面，**只需一份约 3.8 GB 的权重**。Mia VAD 把情感三分类和五道情绪题放在一起，一次调用就能拿到六组概率。
+在情绪研究里，一个人觉得自己还能不能左右局面，可以用支配度来衡量。满分 4 分，Mia VAD 给「我要投诉到底」打了 **3.5 分**，给「算了，反正也没人管」打了 **1.2 分**。
 
-| 输出 | 含义 |
-| --- | --- |
-| 整体态度 | 负面、中性、正面 |
-| 效价 | 从不愉快到愉快，0 到 6 分，3 分居中 |
-| 唤醒度 | 从平静到激动，0 到 4 分 |
-| 支配度 | 对局面的掌控感，0 到 4 分 |
-| 主导情绪 | 喜悦、愤怒、悲伤、恐惧、惊讶、厌恶、无明显情绪 |
-| 情绪强度 | 0 到 3 分 |
+如果关心顾客说这话时有多激动，同一次调用还能拿到唤醒度。「气死我了」是 **3.0 分**，「有点失望」只有 **1.0 分**。
 
-## 加了五道情绪题，三分类仍有 88.16%
+[ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-vad-2b) · [Hugging Face 模型卡](https://huggingface.co/leafiy/mia-vad-2b) · [GitHub](https://github.com/leafiy/mia) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-vad-2b) · Apache-2.0
 
-在同一批 5,372 条留出文本上，Mia Decider 的三分类准确率为 88.12%，Mia VAD 为 **88.16%**，相差 0.04 个百分点。
+## 一份约 3.8 GB 的权重，一次调用回答六道题
 
-在 CVAT 的 2,931 句中文上，Mia VAD 预测的效价与人工评分的相关系数为 **0.843**。换到 SMP2020-EWECT 的 4,998 条微博，主导情绪分类准确率为 **71.1%**。
+| 想从评论里知道什么 | 输出 | 取值 |
+| --- | --- | --- |
+| 整体在夸还是在批评 | 整体态度 | 负面、中性、正面 |
+| 说话的人有多愉快 | 效价 | −3 到 +3，0 居中 |
+| 情绪有多激动 | 唤醒度 | 0 到 4 |
+| 觉得自己有多少主动权 | 支配度 | 0 到 4 |
+| 哪种情绪占主导 | 主导情绪 | 喜悦、愤怒、悲伤、恐惧、惊讶、厌恶、无明显情绪 |
+| 这种情绪有多强 | 强度 | 0 到 3 |
 
-[Mia 项目主页](https://github.com/leafiy/mia) · [ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-vad-2b) · [Hugging Face 介绍](https://huggingface.co/leafiy/mia-vad-2b) · [训练与评测](https://github.com/leafiy/mia/tree/main/reports/mia-vad-2b)
-
-Chinese emotion recognition with sentiment, valence, arousal, dominance, dominant emotion and intensity scores.
+在 CVAT 的 2,931 句中文上，Mia VAD 的效价与人工评分的相关系数为 **0.843**。在 SMP2020-EWECT 的 4,998 条微博上，主导情绪分类准确率为 **71.1%**。
 
 ## 快速开始
 
@@ -69,23 +67,44 @@ import json
 from decider.infer import Decider
 from decider.schema_engine import SchemaEngine
 
-d = Decider('mia-vad-2b/final')
-d._se = SchemaEngine(d.eng, use_graphs=False, chat=d.chat)   # 六道题各带一份题面缓存，按（批大小, 长度）抓 CUDA 图会占满显存
-questions = json.load(open('mia-vad-2b/questions.json', encoding='utf-8'))
-answers = d.schema(questions).batch(['这家店的服务真的没话说'])[0]['answers']
+d = Decider("mia-vad-2b/final")
+d._se = SchemaEngine(d.eng, use_graphs=False, chat=d.chat)
+with open("mia-vad-2b/questions.json", encoding="utf-8") as f:
+    questions = json.load(f)
+texts = ["我要投诉到底", "算了，反正也没人管", "气死我了", "有点失望"]
 
-w = {k: p ** (1.04 / 1.2) for k, p in answers['emotion']['probabilities'].items()}   # 主导情绪换到它自己的温度 1.2
-emotion = {k: v / sum(w.values()) for k, v in w.items()}
-valence = sum(int(k) * p for k, p in answers['valence']['probabilities'].items()) - 3   # 各档概率的期望，−3～+3
-print(answers['sentiment']['probabilities'], max(emotion, key=emotion.get), round(valence, 2))
+def score(answers, key, offset=0):
+    probs = answers[key]["probabilities"]
+    return round(sum(int(k) * p for k, p in probs.items()) - offset, 1)
+
+for text, result in zip(texts, d.schema(questions).batch(texts)):
+    a = result["answers"]
+    emotion = a["emotion"]["probabilities"]
+    print(text, {
+        "整体态度": a["sentiment"]["choice"],
+        "效价": score(a, "valence", 3),
+        "唤醒度": score(a, "arousal"),
+        "支配度": score(a, "dominance"),
+        "主导情绪": max(emotion, key=emotion.get),
+        "强度": score(a, "intensity"),
+    })
 ```
 
-- **打分题取期望。** 用各档概率的期望当分数，上面的相关系数都这样算。唤醒度、支配度、强度的取法和效价一样，只是不减 3。
-- **主导情绪要再换一次温度。** decider 的温度只按题型分，三分类和主导情绪都是选择题，配置里的 choice 温度是三分类的 1.04。主导情绪的概率请按 p^(1.04/1.2) 换算再归一，`decider_config.json` 的 `emotion_temperature` 记着 1.2。
-- **先归一化。** 输入先做和训练时一样的归一化（[`normalize_text`](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)），再截到 512 字。
-- **CUDA 图要看显存。** 去掉 `d._se = ...` 那一行就走默认的 CUDA 图，结果不变。它按（批大小，长度档）各抓一张图，每张都带一份六道题的前缀缓存，长短不一的文本一多，48G 显卡也会占满。
+示例把效价从 0 到 6 平移到 −3 到 +3，其他量表保留原来的分数。批量处理不同长度的文本时，示例关闭了 CUDA Graphs，避免为六道题的不同长度组合反复分配缓存。
 
-## 两套公开情绪评测
+## 增加五道情绪题后，三分类准确率 88.16%
+
+我们保留了 76,112 条标有正面、中性和负面的训练数据，又加入 42,000 条六道题都有标注的新文本。碰到只有一道题有答案的旧样本，就只训练那一道。
+
+同一批 5,372 条短文本，Mia Decider 判对 4,734 条，Mia VAD 判对 **4,736 条**。三分类准确率分别为 88.12% 和 88.16%。
+
+### 让同一份权重用好两种温度
+
+整体态度和主导情绪都是选择题。我们试过给它们共用一个温度，结果三分类的预期校准误差从 0.010 升到了 0.043。最后为两道题分别选了 1.04 和 1.2。
+
+代码里直接取主导情绪中分数最高的一类。需要七类情绪各自的概率时，把返回的每个概率取 `1.04 / 1.2` 次幂，再除以七项之和。打分题用各档概率的加权平均，只有效价需要减去 3。
+
+## 公开情绪评测
 
 | 指标 | `mia-vad-2b` | `mia-decider-2b` 零样本 |
 | --- | ---: | ---: |
@@ -98,65 +117,30 @@ print(answers['sentiment']['probabilities'], max(emotion, key=emotion.get), roun
 
 CVAT 用 1 到 9 分记录人工评分。表里的相关系数 r 用各档概率的期望计算，温度为 1。SMP2020-EWECT 没有厌恶类，预测为厌恶计错。这两套题均未参与训练和模型选择。
 
-## 六道题分项评测
+[六项分数与标注规范](https://github.com/leafiy/mia/blob/main/models/mia-vad-2b/rubric.md) · [完整评测](https://github.com/leafiy/mia/tree/main/reports/mia-vad-2b)
 
-独立大模型按[同一份标注规范](https://github.com/leafiy/mia/blob/main/models/mia-vad-2b/rubric.md)给 2,000 条文本打分。随机抽取的 1,454 条中有 1,439 条可用，作为前五项的参考。再加入为稀有情绪补抽的样本，主导情绪 Macro-F1 共计 1,981 条。
+[开源预告 · Mia Pro 和 Mia J28H](https://github.com/leafiy/mia#即将开源的-mia-j28h-和-mia-pro)　J28H 在 150 道「阴阳怪气」题里判对了 **141 道**。
 
-| 指标 | `mia-vad-2b` | `mia-decider-2b` 零样本 |
-| --- | ---: | ---: |
-| 效价 r | 0.881 | 0.845 |
-| 唤醒度 r | **0.845** | 0.791 |
-| 支配度 r | **0.600** | 0.459 |
-| 强度 r | **0.817** | 0.735 |
-| 主导情绪准确率 | 0.792 | 0.737 |
-| 主导情绪 Macro-F1 | 0.671 | 0.500 |
-
-| 三分类评测集 | 成绩 |
-| --- | --- |
-| 留出测试 5,372 条 | 准确率 0.8816 · Macro-F1 0.8702 · ECE 0.0106（mia-decider-2b：0.8812 / 0.8705 / 0.0102） |
-| 开发集 4,920 条 | 准确率 0.8890 · ECE 0.0086 |
-| 30 行业 900 条 | 准确率 0.9367（mia-decider-2b：0.9400） |
-
-主导情绪各类 F1 分别为喜悦 0.85、无明显情绪 0.77、悲伤 0.73、恐惧 0.65、厌恶 0.57、愤怒 0.57、惊讶 0.56。
-
-**即将开源** · 情感分类候选版 Mia Pro 在 149 条日常难句上答对 97 条。Mia J28H 在「阴阳怪气」专项里答对 141/150 条。 [看两款模型的实测例句](https://github.com/leafiy/mia)
-
-## 使用建议
-
-- **惊讶找得最不全。** 内部参考标注上查全只有 0.44，多被判成无明显情绪或喜悦。恐惧的查全 0.56，厌恶 0.54。
-- **支配度最弱。** 和内部参考标注的相关只有 0.60，几个大模型标注者之间也只有 0.54～0.58，这一项本身就难判。
-- **客观报道的负面新闻，效价判中性。** CVAT 的评分人按事件本身打分，所以新闻句上效价相关是 0.79，评论类文本是 0.78～0.94。
-- **好评差评并存时，三分类判中性。** 这和 mia-decider-2b 一致。效价和主导情绪按占上风的一边给。
-
-## 底座和训练配方
+## 模型和训练数据
 
 | 项目 | 说明 |
 | --- | --- |
 | 底座 | [Mapika/decider-2b](https://huggingface.co/Mapika/decider-2b) v11（Hub revision `533964da`），Qwen3.5-2B-Base 经 decider 的监督训练、校准强化学习与 LoRA 阶段 |
 | 参数量 | 1,882M |
-| 题目 | `questions.json`：六道题，`sentiment`、`emotion` 是选择题，`valence`、`arousal`、`dominance`、`intensity` 是打分题。训练和推理用的是同一份 |
+| 题目 | `questions.json`，六道题，`sentiment`、`emotion` 是选择题，`valence`、`arousal`、`dominance`、`intensity` 是打分题。训练和推理用的是同一份 |
 | 温度 | 三分类 1.04，打分题 0.88，主导情绪 1.2 |
 | 权重 | `final/model.safetensors`，bf16，约 3.8G。`final/decider_config.json` 存温度和训练记录 |
 | 训练数据 | Mia 的 76,112 条三分类数据。42,000 条带六项标签的新中文短文本（社媒、电商、文学、医疗等），稀有情绪重复后 48,578 条。decider 自带的通用决策题 22,004 条（15%） |
 | 新文本的标签 | 三个大模型按同一份口径标注、复核和定向纠正。主导情绪两家一致才学，三分类只学与 mia-decider-2b 一致的 |
 | 训练 | decider 的 `python -m decider.train`，1 轮 1,569 步，每步 32,768 token，lr 8e-6，warmup 180，RTX 4090 约 2 小时 |
-| 通用判断 | decider 的两组英文留出题：自定义题 0.932、路由题 0.932（mia-decider-2b 0.935 / 0.927） |
-| 速度 | RTX 4090，bf16，batch 32，CUDA 图：67 条/秒（每道题一行，六道题算六行） |
+| 通用判断 | decider 的两组英文留出题，自定义题 0.932、路由题 0.932（mia-decider-2b 0.935 / 0.927） |
+| 速度 | RTX 4090，bf16，batch 32，CUDA 图，67 条/秒（每道题一行，六道题算六行） |
 | 依赖 | `torch`，`transformers>=5`（含 `qwen3_5`），`decider-ai>=1.4`（训练与评测用 1.5.0） |
 | 许可 | Apache-2.0 |
 
-完整报告在 [GitHub](https://github.com/leafiy/mia) 的 `reports/mia-vad-2b/`（`eval.json` 验收评测，`analysis.json` 校准、分类别与外部评测，`training-config.json` 训练参数与数据构成）。两份外部评测可以用 `scripts/evaluate-mia-vad-external.py` 重算，数据需自行从原发布处下载。
+[训练过程](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项成绩](https://github.com/leafiy/mia/tree/main/reports/mia-vad-2b) · [全部六款中文模型](https://github.com/leafiy/mia#六个中文模型和下载地址)
 
-## 六个中文模型和下载地址
-
-| 要做什么 | 模型 | 特点 | ModelScope | Hugging Face |
-| --- | --- | --- | --- | --- |
-| 统计评论中的正面、中性和负面 | [`mia-decider-2b`](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | 留出集准确率 88.12% | [下载](https://modelscope.cn/models/leafiy2/mia-decider-2b) | [下载](https://huggingface.co/leafiy/mia-decider-2b) |
-| 用 Transformers 分类，重视中性召回 | [`mia-qwen3.5-2b`](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 中性召回率 89.2% | [下载](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) | [下载](https://huggingface.co/leafiy/mia-qwen3.5-2b) |
-| 批量处理大量短评 | [`mia-laya`](https://github.com/leafiy/mia/tree/main/models/mia-laya) | RTX 4090 每秒 1,977 条 | [下载](https://modelscope.cn/models/leafiy2/mia-laya) | [下载](https://huggingface.co/leafiy/mia-laya) |
-| 区分情绪种类，衡量情绪强度 | [`mia-vad-2b`](https://github.com/leafiy/mia/tree/main/models/mia-vad-2b) | 一次调用返回六组概率 | [下载](https://modelscope.cn/models/leafiy2/mia-vad-2b) | [介绍](https://huggingface.co/leafiy/mia-vad-2b) |
-| 标出好评和差评的原话 | [`mia-evidence-2b`](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b) | 逐字 F1 58.46% | [下载](https://modelscope.cn/models/leafiy2/mia-evidence-2b) | [下载](https://huggingface.co/leafiy/mia-evidence-2b) |
-| 提取完整的主题短语 | [`mia-keyphrase-2b`](https://github.com/leafiy/mia/tree/main/models/mia-keyphrase-2b) | 前三覆盖率 62.86% | [下载](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) | [介绍](https://huggingface.co/leafiy/mia-keyphrase-2b) |
+Six emotion scores in one call, including valence, arousal and dominance.
 
 ## 引用
 
