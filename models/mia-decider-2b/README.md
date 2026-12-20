@@ -28,46 +28,48 @@ metrics:
 - f1
 ---
 
-# Mia 中文情感分析 · mia-decider-2b
+# Mia Decider 2B · 给中文评论多一个选项，允许中性
 
-判断一段中文是正面、负面还是中性，并给出校准过的三类概率。从商品评论、微博帖子到问卷开放题和客服对话，都能直接用。这是 Mia 系列里最准的一个，推荐默认使用。
+「服务真的没话说」是在夸店家。「相关信息来自页面与服务记录」也提到了服务，却没表态。两句都算进好评，好评率就高了。
 
-Chinese sentiment analysis model (positive / negative / neutral) with calibrated probabilities, for product reviews, social media posts, survey answers and customer-service chats.
+**5,372 条留出短文本，三分类准确率 88.12%。** Mia Decider 直接返回负面、中性、正面三个概率，一张 RTX 4090 每秒处理 375 条。
 
-[GitHub](https://github.com/leafiy/mia) · [Hugging Face](https://huggingface.co/leafiy/mia-decider-2b) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-decider-2b)
+| 原文 | 负面 | 中性 | 正面 |
+| --- | ---: | ---: | ---: |
+| 这家店的服务真的没话说 | 0.17% | 0.40% | **99.43%** |
+| 本次记录涉及这家快递网点，相关信息来自页面与服务记录 | 0.01% | **99.98%** | 0.01% |
 
-## 亮点
+这批短文本里，**2,612 条是中性**，Mia Decider 识别出了其中的 87.6%。只看有明确褒贬的样本，按正负两类概率做二选一，准确率为 **97.8%**。
 
-- **分得出中性。** 5,372 条留出测试上三分类准确率 88.1%，同样能分中性的开源模型最高 69.3%。只要正负两类时准确率 97.8%。
-- **换个行业照样准。** 覆盖 30 个行业、5 种文体的独立测试集（900 条）上 94.0%。
-- **概率可信。** ECE 0.010，模型说有九成把握的判断，大约九成是对的。
-- **8G 显卡就能跑。** 2B 参数，RTX 4090 上每秒 375 条。
+要找出最值得人工复核的评论，可以按三类中最高的概率从低到高排列。模型在留出集上的预期校准误差（ECE）为 0.0102。
 
-## 和开源中文情感模型对比
+[Mia 项目主页](https://github.com/leafiy/mia) · [ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-decider-2b) · [Hugging Face 下载](https://huggingface.co/leafiy/mia-decider-2b) · [训练与评测](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b)
 
-同一套测试、同一张 RTX 4090。Mia 没有在下面任何一个公开数据集上训练过。
+Chinese sentiment classification with calibrated probabilities for negative, neutral and positive comments.
 
-| 模型 | 类别 | 三分类<br>留出测试 5,372 条 | 三分类<br>30 行业 900 条 | 正负二选一<br>留出测试 | 微博 | 豆瓣影评<br>Macro-F1 | ChnSentiCorp | 网购评论 | eprstmt | 4090<br>每秒条数 |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [**mia-decider-2b**](https://huggingface.co/leafiy/mia-decider-2b) | 负 / 中 / 正 | **0.881** | 0.940 | **0.978** | **0.830** | **0.519** | 0.880 | 0.921 | 0.893 | 375 |
-| [**mia-qwen3.5-2b**](https://huggingface.co/leafiy/mia-qwen3.5-2b) | 负 / 中 / 正 | 0.871 | **0.941** | 0.972 | 0.798 | 0.499 | 0.882 | 0.922 | 0.897 | 626 |
-| [**mia-laya**](https://huggingface.co/leafiy/mia-laya) | 负 / 中 / 正 | 0.817 | 0.938 | 0.954 | 0.803 | 0.467 | 0.883 | 0.919 | 0.882 | 1,977 |
-| [Erlangshen-Roberta-330M-Sentiment](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-330M-Sentiment) | 负 / 正 | 0.452 | 0.656 | 0.880 | 0.729 | 0.415 | **0.968** | **0.989** | **0.997** | 1,378 |
-| [Erlangshen-Roberta-110M-Sentiment](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-110M-Sentiment) | 负 / 正 | 0.448 | 0.646 | 0.871 | 0.721 | 0.409 | 0.962 | 0.979 | 0.982 | 3,809 |
-| [uer/roberta-base-finetuned-dianping-chinese](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese) | 负 / 正 | 0.455 | 0.657 | 0.885 | 0.726 | 0.414 | 0.877 | 0.894 | 0.795 | 3,812 |
-| [uer/roberta-base-finetuned-jd-binary-chinese](https://huggingface.co/uer/roberta-base-finetuned-jd-binary-chinese) | 负 / 正 | 0.431 | 0.654 | 0.839 | 0.704 | 0.455 | 0.834 | 0.928 | 0.902 | 3,795 |
-| [cardiffnlp/twitter-xlm-roberta-base-sentiment](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment) | 负 / 中 / 正 | 0.693 | 0.664 | 0.921 | 0.813 | 0.397 | 0.809 | 0.894 | 0.848 | 3,650 |
-| [lxyuan/distilbert-base-multilingual-cased-sentiments-student](https://huggingface.co/lxyuan/distilbert-base-multilingual-cased-sentiments-student) | 负 / 中 / 正 | 0.486 | 0.560 | 0.885 | 0.797 | 0.447 | 0.852 | 0.903 | 0.864 | 6,699 |
-| [tabularisai/multilingual-sentiment-analysis](https://huggingface.co/tabularisai/multilingual-sentiment-analysis) | 五档合为三类 | 0.622 | 0.777 | 0.837 | 0.668 | 0.374 | 0.822 | 0.868 | 0.841 | 6,556 |
+## Mia Pro 和 Mia J28H 即将开源
 
-三分类是负面、中性、正面三选一，只分正负的模型判不出中性。正负二选一和后面四个公开集只比较正、负两类的概率。商品和酒店评论的三个集子上 Erlangshen 更高，其中 ChnSentiCorp 平均 100 多字，Mia 的训练文本都在 100 字以内。测法和逐项报告见 [GitHub](https://github.com/leafiy/mia/blob/main/docs/report.md)。
+> 这隔音效果绝了，楼上小孩背的课文我都会了。
+>
+> 这家民宿差评，住了三天完全不想退房。
+
+第一句说「绝了」，其实在抱怨。第二句写「差评」，却舍不得退房。**Mia J28H 两句都判对了。**
+
+我们拿了 150 条「阴阳怪气」的中文考它。它答对了 **141 条，准确率 94.0%**。Opus 和 Astra 是我们现在的教师模型。专挑这种反话试下来，J28H 跟两位老师也能打得有来有回。
+
+**Mia Pro 仍然只有 2B。** 在同一组 149 条日常难句里，现版 Mia Decider 答对 26 条，Mia Pro 答对 **97 条**。这次我们用 97,887 条软标签重新训练，再把人工复核时总结的 8 条判断规则写进题目。比如，一个人没抢到票，发帖时顺手打了个「哈哈」，也可能是在抱怨。
+
+**Mia J28H 有 28 层，主干约 119 亿参数。** 加练 10,893 条难句后，它在另一组 99 条自编难句上答对 82 条。我们又从小红书标题、正文、评论和微博里各选了 30 条做盲评。J28H 在 120 条里**答对 95 条**，比现版 Mia Decider 多 7 条，58 条正面一条也没漏。
+
+以上是 `mia-pro` 和 `mia-j28h` 两款候选版的实测成绩。正式版还在继续优化。
 
 ## 快速开始
 
 ```bash
-pip install torch "transformers>=5" "decider-ai>=1.4"
+pip install torch "transformers>=5" "decider-ai>=1.4" huggingface_hub
 hf download leafiy/mia-decider-2b --local-dir mia-decider-2b
-# 或 modelscope download --model leafiy2/mia-decider-2b --local_dir mia-decider-2b
+# 下载也可改用 ModelScope，先安装 modelscope，再执行下一行
+# modelscope download --model leafiy2/mia-decider-2b --local_dir mia-decider-2b
 (cd mia-decider-2b && sha256sum -c final.sha256)
 ```
 
@@ -88,7 +90,7 @@ for t, r in zip(texts, schema.batch(texts)):
 
 - 输入先做和训练时一样的归一化，用 [`normalize_text`](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)。
 - 要起 HTTP 服务，decider 仓库的 `scripts/serve.sh mia-decider-2b/final 8000` 会提供 `POST /v1/systemone`。
-- 它的底子是决策模型，同一份权重也能回答你自己写的选择题、是非题和打分题，这部分没有中文评测：
+- 它的底子是决策模型，同一份权重也能回答你自己写的选择题、是非题和打分题，这部分尚未做中文评测。
 
 ```python
 d.system_one('快递三天没到，客服也不回', {
@@ -96,22 +98,45 @@ d.system_one('快递三天没到，客服也不回', {
     'topic': {'type': 'choice', 'instructions': '主要在说什么？', 'criteria': {'物流': None, '质量': None, '服务': None}}})
 ```
 
-## 用之前要知道
+## 三分类和正负二选一，分开看成绩
+
+5,372 条留出文本中，2,612 条的参考答案是中性。只分正负的模型在这些题上没有合适的选项。
+
+| 模型 | 留出集三分类 | 30 行业三分类 | 留出集正负二选一 | 每秒条数 |
+| --- | ---: | ---: | ---: | ---: |
+| [Mia Decider 2B](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | **88.12%** | 94.00% | **97.8%** | 375 |
+| [Mia Qwen3.5 2B](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 87.10% | **94.11%** | 97.2% | 626 |
+| [Mia Laya](https://github.com/leafiy/mia/tree/main/models/mia-laya) | 81.72% | 93.67% | 95.4% | 1,977 |
+| [Cardiff NLP · XLM-R](https://huggingface.co/cardiffnlp/twitter-xlm-roberta-base-sentiment) | 69.3% | 66.4% | 92.1% | 3,650 |
+| [lxyuan · DistilBERT](https://huggingface.co/lxyuan/distilbert-base-multilingual-cased-sentiments-student) | 48.6% | 56.0% | 88.5% | 6,699 |
+| [Tabularis · 五档合成三类](https://huggingface.co/tabularisai/multilingual-sentiment-analysis) | 62.2% | 77.7% | 83.7% | 6,556 |
+| [Erlangshen 330M](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-330M-Sentiment) | 仅正负 | 仅正负 | 88.0% | 1,378 |
+| [Erlangshen 110M](https://huggingface.co/IDEA-CCNL/Erlangshen-Roberta-110M-Sentiment) | 仅正负 | 仅正负 | 87.1% | 3,809 |
+| [UER 大众点评](https://huggingface.co/uer/roberta-base-finetuned-dianping-chinese) | 仅正负 | 仅正负 | 88.5% | 3,812 |
+| [UER 京东](https://huggingface.co/uer/roberta-base-finetuned-jd-binary-chinese) | 仅正负 | 仅正负 | 83.9% | 3,795 |
+
+三分类的第二套题有 900 条模板句，覆盖 30 个行业、5 种文体。正负二选一仅统计有明确正负标签的文本，取正负概率更高的一类。速度在同一张 RTX 4090 上测得。
+
+酒店和商品评论上，Erlangshen 330M 表现突出。它在 ChnSentiCorp、网购评论和 eprstmt 上的二分类准确率分别为 96.8%、98.9% 和 99.7%，三项都高于这三款 Mia 模型。
+
+[下载三分类评测集](https://github.com/leafiy/mia/tree/main/data/eval) · [查看全部模型在微博、豆瓣、酒店和商品评论上的成绩](https://github.com/leafiy/mia/blob/main/docs/report.md)
+
+## 使用建议
 
 - 一条里好评差评都有时判为中性。只需要正负两类时，比较正面和负面的概率，别直接取三类里最大的那个。
 - 训练文本都在 100 字以内，长评论上准确率会下降。
 - 三类里负面召回最低（留出测试 0.851），漏掉的多是不带评价词的负面事实陈述。
-- 只有 CUDA 上的题目缓存路径快；CPU 或 Apple 芯片上慢得多。
+- 只有 CUDA 上的题目缓存路径快，CPU 或 Apple 芯片上慢得多。
 
-## 模型信息
+## 底座和训练配方
 
-| | |
+| 项目 | 说明 |
 | --- | --- |
 | 底座 | [Mapika/decider-2b](https://huggingface.co/Mapika/decider-2b) v11（Hub revision `533964da`），Qwen3.5-2B-Base 经 decider 的监督训练、校准强化学习与 LoRA 阶段 |
 | 参数量 | 1,882M |
-| 输出 | `负面 / 中性 / 正面` 三类概率（`questions.json` 的 `criteria` 顺序）；温度 0.9989 已写进 `final/decider_config.json` |
+| 输出 | `负面 / 中性 / 正面` 三类概率（按 `questions.json` 的 `criteria` 顺序）。温度 0.9989 已写进 `final/decider_config.json` |
 | 权重 | `final/model.safetensors`，bf16，约 3.8G |
-| 训练数据 | 76,112 条中文短文本，褒贬并存的归为中性；另混 15% decider 自带的通用决策题（13,432 条）防止遗忘 |
+| 训练数据 | 76,112 条中文短文本，褒贬并存的归为中性。另混 15% decider 自带的通用决策题（13,432 条）防止遗忘 |
 | 训练 | decider 的 `python -m decider.train`，1 轮 466 步，每步 32,768 token，lr 8e-6，RTX 4090 约 50 分钟 |
 | 留出测试 5,372 条 | 准确率 0.8812 · Macro-F1 0.8705 · 召回 负 0.851 / 中 0.876 / 正 0.903 · ECE 0.0102 |
 | 30 行业 900 条 | 准确率 0.9400 · Macro-F1 0.9397 |
@@ -120,18 +145,18 @@ d.system_one('快递三天没到，客服也不回', {
 | 依赖 | `torch`，`transformers>=5`（含 `qwen3_5`），`decider-ai>=1.4` 或 [decider](https://github.com/Mapika/decider) commit `a5120cc` |
 | 许可 | Apache-2.0 |
 
-完整报告和评测脚本在 [GitHub](https://github.com/leafiy/mia) 的 `reports/mia-decider-2b/` 和 `scripts/`。
+[完整评测](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b) · [评测脚本](https://github.com/leafiy/mia/tree/main/scripts)
 
-## Mia 系列
+## 六个中文模型和下载地址
 
-| 模型 | 做什么 | 下载 |
-| --- | --- | --- |
-| `mia-decider-2b`（推荐） | 情感分析：正面 / 负面 / 中性 | [Hugging Face](https://huggingface.co/leafiy/mia-decider-2b) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-decider-2b) |
-| `mia-qwen3.5-2b` | 情感分析，只用 transformers 就能加载 | [Hugging Face](https://huggingface.co/leafiy/mia-qwen3.5-2b) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) |
-| `mia-laya` | 情感分析轻量版，每秒近 2,000 条 | [Hugging Face](https://huggingface.co/leafiy/mia-laya) · [ModelScope](https://modelscope.cn/models/leafiy2/mia-laya) |
-| `mia-vad-2b` | 多维情绪识别：效价、唤醒度、支配度、七类情绪、强度 | [ModelScope](https://modelscope.cn/models/leafiy2/mia-vad-2b) |
-| `mia-evidence-2b` | 情感依据词提取 | [ModelScope](https://modelscope.cn/models/leafiy2/mia-evidence-2b) |
-| `mia-keyphrase-2b` | 中文关键词提取 | [ModelScope](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) |
+| 要做什么 | 模型 | 特点 | ModelScope | Hugging Face |
+| --- | --- | --- | --- | --- |
+| 统计评论中的正面、中性和负面 | [`mia-decider-2b`](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | 留出集准确率 88.12% | [下载](https://modelscope.cn/models/leafiy2/mia-decider-2b) | [下载](https://huggingface.co/leafiy/mia-decider-2b) |
+| 用 Transformers 分类，重视中性召回 | [`mia-qwen3.5-2b`](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) | 中性召回率 89.2% | [下载](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) | [下载](https://huggingface.co/leafiy/mia-qwen3.5-2b) |
+| 批量处理大量短评 | [`mia-laya`](https://github.com/leafiy/mia/tree/main/models/mia-laya) | RTX 4090 每秒 1,977 条 | [下载](https://modelscope.cn/models/leafiy2/mia-laya) | [下载](https://huggingface.co/leafiy/mia-laya) |
+| 区分情绪种类，衡量情绪强度 | [`mia-vad-2b`](https://github.com/leafiy/mia/tree/main/models/mia-vad-2b) | 一次调用返回六组概率 | [下载](https://modelscope.cn/models/leafiy2/mia-vad-2b) | [介绍](https://huggingface.co/leafiy/mia-vad-2b) |
+| 标出好评和差评的原话 | [`mia-evidence-2b`](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b) | 逐字 F1 58.46% | [下载](https://modelscope.cn/models/leafiy2/mia-evidence-2b) | [下载](https://huggingface.co/leafiy/mia-evidence-2b) |
+| 提取完整的主题短语 | [`mia-keyphrase-2b`](https://github.com/leafiy/mia/tree/main/models/mia-keyphrase-2b) | 前三覆盖率 62.86% | [下载](https://modelscope.cn/models/leafiy2/mia-keyphrase-2b) | [介绍](https://huggingface.co/leafiy/mia-keyphrase-2b) |
 
 ## 引用
 
