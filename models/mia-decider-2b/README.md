@@ -28,38 +28,29 @@ metrics:
 - f1
 ---
 
-# Mia Decider 2B｜5,372 条中文短文本，14.31 秒判完
+# Mia Decider 2B 发布｜中文情感三分类，留出集准确率 88.12%
 
-在同一张 RTX 4090 上，模型权重没动，5,372 条中文短文本的分类时间从 **41.76 秒缩短到 14.31 秒**。诀窍在题目上。
+我们基于 Mapika 的 decider-2b v11 训练了一个中文情感决策模型。输入一批中文短文本，一次前向计算直接给出负面、中性、正面三个选项的概率，不需要自回归生成。
 
-「判断文本作者表达的整体情感倾向。」这道题，连同正面、中性和负面三个选项的定义，从第一条到第五千多条，一个字也没变。我们把题面缓存起来，后面每批只处理新文本。
+**5,372 条留出文本上，三分类准确率 88.12%，Macro-F1 87.05%，预期校准误差 ECE 0.0102。** 采用题面前置、前缀缓存和 CUDA Graphs 后，单张 RTX 4090 上的吞吐从每秒 129 条提高到 375 条。
 
-每秒 **375 条**。5,372 条测试文本里，判对了 **4,734 条，准确率 88.12%**。
+[模型与代码](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b) · [ModelScope 权重](https://modelscope.cn/models/leafiy2/mia-decider-2b) · [Hugging Face 权重](https://huggingface.co/leafiy/mia-decider-2b)
 
-[ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-decider-2b) · [Hugging Face 下载](https://huggingface.co/leafiy/mia-decider-2b) · [GitHub](https://github.com/leafiy/mia) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b) · Apache-2.0
+## 一、先说结论
 
-## 600 条真实中文短文本，Mia Decider 准确率 90.5%
+- **三分类。** 30 个行业、5 种文体的 900 条模板句，准确率 94.00%。
+- **二分类。** 从留出集选出有明确正负标签的文本，只比较正面和负面概率，准确率 97.8%。
+- **部署。** BF16 权重约 3.8 GB，batch 16 时整卡显存读数约 6.5 GiB。温度已经写入配置，模型加载后直接返回校准过的概率。
 
-我们从留出集抽了 600 条电商评论、社交帖子和文章片段，按同一套情感定义给三个模型计分。这一次，**Mia Decider 比 Claude Sonnet 多答对 10 条，比 Luna 多答对 11 条**。
+## 二、决策模型怎样做情感分类
 
-| 模型 | 答对条数 | 三分类准确率 |
-| --- | ---: | ---: |
-| **Mia Decider 2B** | **543** | **90.5%** |
-| Claude Sonnet | 533 | 88.8% |
-| Luna | 532 | 88.7% |
+我们把任务写成一道选择题。问题是「判断文本作者表达的整体情感倾向。」三个候选项各带一段中文定义，反讽按实际态度判断，褒贬并存且无法归到一方的算中性。
 
-这批题来自项目内部的 600 条抽样对照，参考标签经过大模型重标。褒贬并存、无法归为一方的文本按中性计。
+训练时，对候选字母对应的 logits 计算交叉熵。推理时，在这三个候选上做温度缩放和 softmax。改业务标签时可以另写选择题，发布版的评测使用仓库里的固定题目。
 
-## 「没话说」和「没表态」
+我们在 `questions.json` 里保留了训练时的完整定义。分类结果既有模型选中的 `choice`，也有三项 `probabilities`。
 
-| 原文 | 负面 | 中性 | 正面 |
-| --- | ---: | ---: | ---: |
-| 这家店的服务真的没话说 | 0.17% | 0.40% | **99.43%** |
-| 本次记录涉及这家快递网点，相关信息来自页面与服务记录 | 0.01% | **99.98%** | 0.01% |
-
-同样出现「服务」，一句在夸，一句只记录信息。每条文本直接返回三个概率，批量统计时不用再解析生成的回答。
-
-## 快速开始
+## 三、怎么用
 
 ```bash
 pip install torch "transformers>=5" "decider-ai>=1.4" huggingface_hub
@@ -78,32 +69,20 @@ with open("mia-decider-2b/questions.json", encoding="utf-8") as f:
     questions = json.load(f)
 schema = model.schema(questions)
 
-texts = ["房间很干净，就是隔音太差，一晚上没睡好", "这家店的服务真的没话说"]
+texts = ["这家店的服务真的没话说", "本次记录涉及这家快递网点，相关信息来自页面与服务记录"]
 for text, result in zip(texts, schema.batch(texts)):
     answer = result["answers"]["sentiment"]
     print(text, answer["choice"], answer["probabilities"])
 ```
 
-第一条评论同时夸了卫生、批评了隔音，整句判为中性。想把两部分拆开统计，可以[继续提取好评和投诉的原话](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b)。
+同样含有「服务」两个字，第一句在表达满意，第二句只记录信息。下表将返回的概率换算成百分数。
 
-## 同一份权重，怎样从每秒 129 条提到 375 条
+| 原文 | 负面 | 中性 | 正面 |
+| --- | ---: | ---: | ---: |
+| 这家店的服务真的没话说 | 0.17% | 0.40% | **99.43%** |
+| 本次记录涉及这家快递网点，相关信息来自页面与服务记录 | 0.01% | **99.98%** | 0.01% |
 
-训练时，我们让一半样本把题面放在原文之前。推理时用 `model.schema(questions)` 缓存题面计算结果，再用 `schema.batch(texts)` 逐批分类。
-
-| RTX 4090，每批 64 条 | 5,372 条用时 | 每秒条数 |
-| --- | ---: | ---: |
-| [原文在前，逐批计算](https://github.com/leafiy/mia/blob/main/reports/mia-decider-2b/state-first-throughput.json) | 41.76 秒 | 129 |
-| [题目在前，缓存题面并使用 CUDA Graphs](https://github.com/leafiy/mia/blob/main/reports/mia-decider-2b/throughput.json) | **14.31 秒** | **375** |
-
-如果只有时间复核 100 条，可以按每条文本的最高概率从低到高排序，先读最靠前的 100 条。我们用另外 4,926 条中文短文本校准概率，留出集上的预期校准误差（ECE）为 0.0102。
-
-需要正负二选一时，比较正面和负面的概率即可。用这个方法，在留出集有明确正负标签的文本上，准确率为 **97.8%**。
-
-批量处理前，按训练时的方式[归一化文本](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)。
-
-[下载留出集](https://github.com/leafiy/mia/blob/main/data/eval/unseen-test.jsonl) · [查看十款模型的完整评测](https://github.com/leafiy/mia/blob/main/docs/report.md)
-
-### 再给客服工单加两道题
+### 自定义题目和 HTTP 服务
 
 同一份 Decider 权重也接受自定义问题。比如一条快递投诉，同时判断是否紧急、应该分给谁处理。
 
@@ -116,36 +95,74 @@ print(result)
 
 要提供 HTTP 接口，可以用 [Decider](https://github.com/Mapika/decider) 的 `scripts/serve.sh mia-decider-2b/final 8000` 启动服务，请求路径是 `POST /v1/systemone`。
 
-## 开源预告 · Mia Pro 和 Mia J28H
+## 四、评测结果
 
-「这家民宿差评，住了三天完全不想退房。」Mia J28H 判正面。「这隔音效果绝了，楼上小孩背的课文我都会了。」它判负面。
+[留出集](https://github.com/leafiy/mia/blob/main/data/eval/unseen-test.jsonl)有 5,372 条中文短文本。我们按来源批次划分训练集和留出集，用大模型重新标注。留出集中负面 893 条，中性 2,612 条，正面 1,867 条。
 
-**150 道「阴阳怪气」的题，J28H 答对 141 道。** 专挑这种中文反话试下来，J28H 跟 Opus、Astra 两位老师也能打得有来有回。
+另有一套行业测试集，包含 30 个行业、5 种文体的 900 条模板句，三类情感各 300 条。下表最后一列来自行业测试集，其余指标来自留出集。ECE 衡量预测置信度与实际准确率的差距，越小越好。
 
-Mia Pro 和现版 Decider 同为 2B。149 条日常难句，Decider 答对 26 条，**Pro 答对 97 条**，多了 71 条。
+| 三分类模型 | 准确率 | Macro-F1 | 中性召回率 | ECE | 行业模板句准确率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mia Decider 2B | **88.12%** | **87.05%** | 87.6% | **0.0102** | 94.00% |
+| Mia Qwen3.5 2B | 87.10% | 85.64% | **89.2%** | 0.0159 | **94.11%** |
+| Mia Laya 322M | 81.72% | 80.28% | 77.0% | 0.0357 | 93.67% |
 
-[两款候选版的训练故事和盲评成绩](https://github.com/leafiy/mia#即将开源的-mia-j28h-和-mia-pro) · 正式版即将开源
+### 与 Claude Sonnet、Luna 的同题对照
 
-## 模型和训练数据
+我们从留出集抽取 600 条中文短文本，按相同的三分类标准比较。Mia Decider 答对 **543 条**，比 Claude Sonnet 多 10 条，比 Luna 多 11 条。
+
+| 模型 | 答对条数 | 三分类准确率 |
+| --- | ---: | ---: |
+| **Mia Decider 2B** | **543** | **90.5%** |
+| Claude Sonnet | 533 | 88.8% |
+| Luna | 532 | 88.7% |
+
+### 同一份 Decider 权重，从每秒 129 条到 375 条
+
+我们最初把原文放在题目前面。分类一条十几个字的短评，往往还得再算一遍比原文更长的题目和三个选项的定义。
+
+训练时，我们在一半样本中采用了题目在前、原文在后的顺序。这样一来，推理时就能先计算一次固定题面的前缀，再让后续各批文本复用这份缓存。我们用同一张 RTX 4090、batch 64 跑完 5,372 条留出文本，记录了两种推理方式的用时。
+
+| 输入顺序与推理设置 | 用时 | 每秒条数 | 三分类准确率 |
+| --- | ---: | ---: | ---: |
+| [原文在前，逐批计算](https://github.com/leafiy/mia/blob/main/reports/mia-decider-2b/state-first-throughput.json) | 41.76 秒 | 129 | 87.62% |
+| [题目在前，缓存题面，启用 CUDA Graphs](https://github.com/leafiy/mia/blob/main/reports/mia-decider-2b/throughput.json) | **14.31 秒** | **375** | 88.12% |
+
+批量调用时，先用 `model.schema(questions)` 创建一次题面缓存，再对后续批次调用 `schema.batch(texts)`。在 RTX 4090 上，batch 16 时整卡显存读数为 6,640 MiB，batch 64 时为 18,984 MiB。
+
+## 五、训练时为什么加入 15% 的通用决策题
+
+只用情感数据继续训练，模型每次看到的都是同一道题。为了保留底座按题目和候选定义做决策的能力，我们把 13,432 条通用决策样本混入 76,112 条中文情感样本，合计 89,544 条。训练后还在底座保留的两组英文题上做了回归评测，自定义题准确率 93.5%，路由题 92.7%。
+
+我们另用 4,926 条中文短文本拟合温度，最终取值 0.9989，随模型一起保存。
+
+[文本归一化脚本](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py) · [下载评测集](https://github.com/leafiy/mia/tree/main/data/eval) · [查看完整评测](https://github.com/leafiy/mia/blob/main/docs/report.md)
+
+## 六、怎么选
+
+如果业务只需要正负二分类，直接比较两个方向的概率。要求区分「客观陈述」和「褒贬并存」时，可将整体态度传给 [Mia Evidence](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b)，筛选同时含有正负两种评价的文本做复核。
+
+## 训练与部署参数
 
 | 项目 | 说明 |
 | --- | --- |
 | 底座 | [Mapika/decider-2b](https://huggingface.co/Mapika/decider-2b) v11（Hub revision `533964da`），Qwen3.5-2B-Base 经 decider 的监督训练、校准强化学习与 LoRA 阶段 |
 | 参数量 | 1,882M |
 | 输出 | `负面 / 中性 / 正面` 三类概率（按 `questions.json` 的 `criteria` 顺序）。温度 0.9989 已写进 `final/decider_config.json` |
-| 权重 | `final/model.safetensors`，bf16，约 3.8G |
-| 训练数据 | 76,112 条中文短文本，褒贬并存的归为中性。另混 15% decider 自带的通用决策题（13,432 条）防止遗忘 |
+| 权重 | `final/model.safetensors`，BF16，约 3.8 GB |
 | 训练 | decider 的 `python -m decider.train`，1 轮 466 步，每步 32,768 token，lr 8e-6，RTX 4090 约 50 分钟 |
-| 留出测试 5,372 条 | 准确率 0.8812 · Macro-F1 0.8705 · 召回 负 0.851 / 中 0.876 / 正 0.903 · ECE 0.0102 |
-| 30 行业 900 条 | 准确率 0.9400 · Macro-F1 0.9397 |
-| 速度 | RTX 4090，bf16，batch 64，每秒 375 条 |
-| 显存 | batch 16 约 6.6G，batch 64 约 19G |
 | 依赖 | `torch`，`transformers>=5`（含 `qwen3_5`），`decider-ai>=1.4` 或 [decider](https://github.com/Mapika/decider) commit `a5120cc` |
 | 许可 | Apache-2.0 |
 
-[训练过程](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项成绩](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b) · [全部六款中文模型](https://github.com/leafiy/mia#六个中文模型和下载地址)
+[训练记录](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项评测](https://github.com/leafiy/mia/tree/main/reports/mia-decider-2b) · [六个中文模型和下载地址](https://github.com/leafiy/mia#六个中文模型和下载地址)
 
-Chinese sentiment classification with calibrated probabilities for three labels.
+## 即将开源的情感模型
+
+**Mia Pro** 仍然是 2B。我们用 97,887 条软标签重训，把人工复核时总结的 8 条判断规则写进题目。149 条日常难句，Pro 候选版答对 **97 条**，比现版 Decider 多答对 71 条。
+
+**Mia J28H** 保留了 28 层全宽主干，约 119 亿参数。加入 10,893 条难句继续训练后，候选版在 150 道「阴阳怪气」专项题上答对 **141 道，准确率 94.0%**。120 条社交媒体文本的人工盲评中，它答对 95 条，58 条正面全部识别正确。
+
+我们现在用 Opus 和 Astra 做教师模型。碰到中文里的反话，J28H 跟这两位老师也能打得有来有回。[看专项样例和两款候选版的训练成绩](https://github.com/leafiy/mia#开源预告)
 
 ## 引用
 

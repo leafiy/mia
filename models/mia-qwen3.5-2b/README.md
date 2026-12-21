@@ -30,35 +30,27 @@ metrics:
 - f1
 ---
 
-# Mia Qwen3.5 2B｜中文情感三分类，中性召回率 89.2%
+# Mia Qwen3.5 2B 发布｜用 Transformers 做中文情感分类，中性召回率 89.2%
 
-> 今天去了趟银行，排了二十分钟
+原版 Qwen3.5-2B 按三分类定义直接作答，在 5,372 条中文短文本上准确率为 63.72%。我们保留它的文本主干，接入一个线性分类头，用 76,112 条数据全量微调，**同一批文本上的准确率提高到 87.10%**。
 
-读到「排了二十分钟」，我很容易替发帖人补一句「太慢了」。他自己没这么说。
+变化最大的是中性。2,612 条中性文本里，原版判对 917 条，微调后判对 **2,329 条**。
 
-再看「菜不错就是贵」。这一句态度很明确，菜好，价钱不讨喜。
+[模型与代码](https://github.com/leafiy/mia/tree/main/models/mia-qwen3.5-2b) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-qwen3.5-2b) · [ModelScope 权重](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) · [Hugging Face 权重](https://huggingface.co/leafiy/mia-qwen3.5-2b)
 
-Mia Qwen3.5 把两句都判为**中性**。第一句是客观记录，第二句有褒有贬。做舆情统计时，可以把这批中性文字留出来细读。
+## 一、先说结论
 
-[ModelScope 下载](https://modelscope.cn/models/leafiy2/mia-qwen3.5-2b) · [Hugging Face 下载](https://huggingface.co/leafiy/mia-qwen3.5-2b) · [GitHub](https://github.com/leafiy/mia) · [评测记录](https://github.com/leafiy/mia/tree/main/reports/mia-qwen3.5-2b) · Apache-2.0
+- 中性召回率从 35.1% 提高到 **89.2%**。误判为负面的中性文本从 1,268 条减少到 143 条。
+- 在覆盖 30 个行业的 900 条模板句上，三分类准确率 **94.11%**，中性召回率 90.3%。
+- 运行时只需要 PyTorch 和 Transformers。单张 RTX 4090、batch 64，每秒处理 **626 条**，显存占用约 6.6 GiB。
 
-## 2,612 条中性文本，认出 2,329 条
+## 二、模型结构
 
-5,372 条测试文本中，将近一半的参考标签是中性。三款 Mia 分类模型里，Qwen3.5 版认出的中性文本最多，比 Decider 多 40 条，比 Laya 多 317 条。
+我们从 Qwen3.5-2B 里取出 24 层文本主干，去掉视觉塔、语言模型输出层和多 token 预测头。分类头的输入是最后一个有效 token 的 2,048 维隐状态，输出三个 logits。
 
-| 模型 | 认出的中性文本 | 中性召回率 |
-| --- | ---: | ---: |
-| **Mia Qwen3.5 2B** | **2,329** | **89.2%** |
-| [Mia Decider 2B](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) | 2,289 | 87.6% |
-| [Mia Laya](https://github.com/leafiy/mia/tree/main/models/mia-laya) | 2,012 | 77.0% |
+模型目录里保留了训练用的模板和标签顺序。推理时采用右侧填充，不额外添加特殊 token。将 logits 除以温度 1.7063 后做 softmax，即可得到三类概率。
 
-## 给 Qwen3.5 换一个输出层
-
-用原版 Qwen3.5-2B 按三类定义直接作答，准确率是 63.72%。我们保留文本主干，接上线性分类头，再用 76,112 条中文短文本全量微调。同一批题，准确率提高到 **87.10%**。
-
-只需 PyTorch 和 Transformers。最后一个有效位置的隐状态经过分类头，直接得到三类分数。单张 RTX 4090 每批 64 条，**每秒处理 626 条**。
-
-## 快速开始
+## 三、怎么用
 
 ```bash
 pip install "torch>=2.14" "transformers>=5.17" huggingface_hub
@@ -86,27 +78,45 @@ for t, p in zip(texts, probs):
     print(t, cfg['labels'][p.argmax().item()], dict(zip(cfg['labels'], [round(x, 3) for x in p.tolist()])))
 ```
 
-模型按 `sentiment-config.json` 中的标签顺序输出概率。推理时保留右侧填充，使用配置中保存的温度 1.7063。
+两条示例的输出都是中性。「今天去了趟银行，排了二十分钟」是在记录经过，「菜不错就是贵」则包含方向相反的两种评价。
 
-## 「还没用过」和「菜不错就是贵」怎么分开
+## 四、评测结果
 
-做满意度统计时，先保留中性这一列。要进一步区分「还没用过」和「菜不错就是贵」，可以用 [Mia Evidence](https://github.com/leafiy/mia/tree/main/models/mia-evidence-2b) 提取原话，同时出现积极、消极片段的那一批就是重点。
+[留出集](https://github.com/leafiy/mia/blob/main/data/eval/unseen-test.jsonl)有 5,372 条中文短文本。我们按来源批次划分训练集和留出集，用大模型重新标注。留出集中负面 893 条，中性 2,612 条，正面 1,867 条。
 
-训练时我们把 3,502 条褒贬混合的样本归入了中性。训练文本长 5 到 100 字。批量处理前，按训练时的方式[归一化文本](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py)。
+### 全量微调前后
 
-[查看完整评测](https://github.com/leafiy/mia/blob/main/docs/report.md) · [下载评测集](https://github.com/leafiy/mia/tree/main/data/eval)
+原版 Qwen3.5-2B 用同样的三类定义做零样本分类。我们关闭思考模式，在下一个 token 的位置只比较三个候选项。微调版直接读取分类头。两套评测的文本和参考标签保持一致。
 
-## 开源预告 · Mia Pro 和 Mia J28H
+| 模型 | 留出集准确率 | Macro-F1 | 中性召回率 | ECE | 900 条行业模板句准确率 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3.5-2B 零样本 | 63.72% | 62.83% | 35.1% | 0.1343 | 79.44% |
+| **Mia Qwen3.5 2B** | **87.10%** | **85.64%** | **89.2%** | **0.0159** | **94.11%** |
 
-「这家民宿差评，住了三天完全不想退房。」Mia J28H 判正面。「这隔音效果绝了，楼上小孩背的课文我都会了。」它判负面。
+### 原来那些中性文本被判成了什么
 
-**150 道「阴阳怪气」的题，J28H 答对 141 道。** 专挑这种中文反话试下来，J28H 跟 Opus、Astra 两位老师也能打得有来有回。
+我们单独统计了 2,612 条参考标签为中性的文本。微调后，多认出了 1,412 条，主要变化是将中性误判为负面的情况减少了 1,125 条。
 
-Mia Pro 和现版 Decider 同为 2B。149 条日常难句，Decider 答对 26 条，**Pro 答对 97 条**，多了 71 条。
+| 模型 | 判为负面 | 判为中性 | 判为正面 |
+| --- | ---: | ---: | ---: |
+| Qwen3.5-2B 零样本 | 1,268 | 917 | 427 |
+| **Mia Qwen3.5 2B** | 143 | **2,329** | 140 |
 
-[两款候选版的训练故事和盲评成绩](https://github.com/leafiy/mia#即将开源的-mia-j28h-和-mia-pro) · 正式版即将开源
+同一批中性文本，[Decider](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b) 判对 2,289 条，[Laya](https://github.com/leafiy/mia/tree/main/models/mia-laya) 判对 2,012 条。
 
-## 模型和训练数据
+## 五、训练数据和概率校准
+
+做三分类时，我们遇到一个标注问题。像「菜不错就是贵」这样一句话，单看前半句和后半句，标注结果正好相反。我们在标注时单独给出「褒贬混合」选项，训练时再合并到中性。这样既保留了没有表态的文本，也保留了 3,502 条包含正负两种评价的文本。
+
+两轮全量微调后，我们用独立的 4,926 条样本拟合单个温度。校准集上的 ECE 从 0.0611 降到 0.0130，最终留出集 ECE 为 0.0159。
+
+[文本归一化脚本](https://github.com/leafiy/mia/blob/main/scripts/prepare-laya-sentiment.py) · [下载评测集](https://github.com/leafiy/mia/tree/main/data/eval) · [查看完整评测](https://github.com/leafiy/mia/blob/main/docs/report.md)
+
+## 六、怎么选
+
+固定做三分类、希望直接用 Transformers 部署，或数据里有大量事实陈述和转述，可以选择这一版。需要自定义候选项和题目定义时，使用 [Mia Decider](https://github.com/leafiy/mia/tree/main/models/mia-decider-2b)。
+
+## 训练与部署参数
 
 | 项目 | 说明 |
 | --- | --- |
@@ -114,19 +124,20 @@ Mia Pro 和现版 Decider 同为 2B。149 条日常难句，Decider 答对 26 �
 | 参数量 | 1,882M |
 | 输入模板 | `文本：{text}\n情感倾向：`，右侧 padding，不加特殊 token，取最后一个非 pad token 的隐状态 |
 | 输出 | `负面 / 中性 / 正面`（`sentiment-config.json` 的 `labels`）。logits 先除以温度 1.7063 再 softmax |
-| 权重 | `final/model.safetensors`，bf16，约 3.6G。`final/config.json` 是 `Qwen3_5TextConfig`，`num_labels=3` |
-| 训练数据 | 76,112 条中文短文本，褒贬并存的归为中性 |
+| 权重 | `final/model.safetensors`，BF16，约 3.6 GB。`final/config.json` 是 `Qwen3_5TextConfig`，`num_labels=3` |
 | 训练 | 全量微调 2 轮，有效 batch 256，AdamW 主干 2e-5 / 头 1e-4，6% warmup 余弦，RTX 4090 约 40 分钟 |
-| 留出测试 5,372 条 | 准确率 0.8710 · Macro-F1 0.8564 · 召回 负 0.774 / 中 0.892 / 正 0.889 |
-| 30 行业 900 条 | 准确率 0.9411 · Macro-F1 0.9411 · 中性召回 0.903 |
-| 对照 | 未微调的原版 Qwen3.5-2B 用同样的三类定义零样本作答，留出测试 0.6372，900 条 0.7944 |
-| 速度 | RTX 4090，bf16，batch 64，每秒 626 条 |
 | 依赖 | `torch>=2.14`，`transformers>=5.17`（含 `qwen3_5`） |
 | 许可 | Apache-2.0 |
 
-[训练过程](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项成绩](https://github.com/leafiy/mia/tree/main/reports/mia-qwen3.5-2b) · [全部六款中文模型](https://github.com/leafiy/mia#六个中文模型和下载地址)
+[训练记录](https://github.com/leafiy/mia/blob/main/docs/mia-series.md) · [分项评测](https://github.com/leafiy/mia/tree/main/reports/mia-qwen3.5-2b) · [六个中文模型和下载地址](https://github.com/leafiy/mia#六个中文模型和下载地址)
 
-Three-way Chinese sentiment classification with a Qwen3.5 text backbone and a linear head.
+## 即将开源的情感模型
+
+**Mia Pro** 仍然是 2B。我们用 97,887 条软标签重训，把人工复核时总结的 8 条判断规则写进题目。149 条日常难句，Pro 候选版答对 **97 条**，比现版 Decider 多答对 71 条。
+
+**Mia J28H** 保留了 28 层全宽主干，约 119 亿参数。加入 10,893 条难句继续训练后，候选版在 150 道「阴阳怪气」专项题上答对 **141 道，准确率 94.0%**。120 条社交媒体文本的人工盲评中，它答对 95 条，58 条正面全部识别正确。
+
+我们现在用 Opus 和 Astra 做教师模型。碰到中文里的反话，J28H 跟这两位老师也能打得有来有回。[看专项样例和两款候选版的训练成绩](https://github.com/leafiy/mia#开源预告)
 
 ## 引用
 
